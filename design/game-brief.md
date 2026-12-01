@@ -13,6 +13,7 @@
 8. Phạm vi: full
 
 After play: có thêm phần gợi ý nhé.
+After play: khi tôi code phỉa giống IDE chút là kiểu như vscode á hiện thị các hamf cần rồi tad để duy chuyển.
 
 **Pitch:** Không bấm phím — bạn viết code C++ để dẫn hiệp sĩ pixel thoát hầm ngục, canh đúng nhịp để nhảy qua bẫy gai và chém quái.
 
@@ -55,6 +56,7 @@ Rắc rối thật ở màn 4 (khoảng phút 3): bẫy gai theo chu kỳ, phả
 - [x] 8 màn tăng dần, chấm sao, lưu tiến độ trên máy
 - [x] Giao diện tiếng Việt
 - [x] Gợi ý mỗi màn 3 bậc (ý tưởng, cách viết, lời giải + chép vào khung code); nút Gợi ý nhấp nháy sau 2 lần thua
+- [x] Khung code kiểu VS Code: gõ vài chữ hiện danh sách hàm và lệnh kèm mô tả, ↑/↓ chọn, Tab hoặc Enter chèn (for/while/if chèn sẵn khung), Ctrl+Space mở tay
 
 ## Your systems
 - chạy như app trên máy tính · later

@@ -1,1 +1,2 @@
 iteration 1	added hints: Gợi ý button, 3 tiers per level (idea, shape, full answer + copy into editor), pulses after 2 failed runs; side panel scrolls in small windows	errors: none	evidence/iteration-1-play.png evidence/iteration-1-small.png
+iteration 2	VS Code-style autocomplete in the code box: suggestions with descriptions while typing, Up/Down to pick, Tab/Enter to insert, snippets for for/while/if/else/main, Ctrl+Space	errors: none (popup itself not checked: the run script cannot type text)	evidence/iteration-2-play.png
