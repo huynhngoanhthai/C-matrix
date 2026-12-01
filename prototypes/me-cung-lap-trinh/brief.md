@@ -16,6 +16,8 @@ After play: có thêm phần gợi ý nhé.
 After play: khi tôi code phỉa giống IDE chút là kiểu như vscode á hiện thị các hamf cần rồi tad để duy chuyển.
 After play: có hàm check look (có nghĩa là nhìn) nếu trước mặt là j thì trả về tương ứ vd nếu trước là đường thì trả về 1, né là tường thì trả về 2, nếu là quái thì trả về 3,.. kiểu v
 After play: phần IDE chưa mược lắm khi mới máy dấu {} hoặc [] thì tự mở đống luôn với chưa đề alt + muỗi tên để duy chuyển line đó nữa
+After play: tôi cần thêm 8 cửa nữa với đó khó cáo hơn nhé hết phần hưỡng dân chơi chính thức
+After play: có thể nhảy quá đầu quai egg (ko nằm trong phần hướng dẫn).
 
 **Pitch:** Không bấm phím — bạn viết code C++ để dẫn hiệp sĩ pixel thoát hầm ngục, canh đúng nhịp để nhảy qua bẫy gai và chém quái.
 
@@ -55,7 +57,8 @@ Rắc rối thật ở màn 4 (khoảng phút 3): bẫy gai theo chu kỳ, phả
 - [x] Hàm có sẵn: `moveForward()`, `turnLeft()`, `turnRight()`, `jump()` (vượt 2 ô qua bẫy), `attack()`, `wait(n)`, cảm biến `isWallAhead()`, `isTrapAhead()`, `isEnemyAhead()`, `atExit()` *(guessed: cảm biến là hàm có sẵn)*
 - [x] Thời gian: mỗi lệnh 1 nhịp, 1 nhịp = 400 ms thời gian thực; bẫy và quái chuyển động theo chu kỳ nhịp; đồng hồ ms hiện trên màn hình
 - [x] Bố cục: mê cung pixel bên trái, ô code bên phải với tô màu cú pháp và tô sáng dòng đang chạy
-- [x] 8 màn tăng dần, chấm sao, lưu tiến độ trên máy
+- [x] 8 màn hướng dẫn tăng dần, chấm sao, lưu tiến độ trên máy
+- [x] 8 màn chơi chính thức khó hơn sau phần hướng dẫn (mê cung có ngõ cụt, nhiều slime, slime cắt ngang, gai nhịp 3 và nhịp 5, xoắn ốc cần look(), gai dưới chân bộ xương, trùm cuối); jump() qua đầu slime được, không qua được bộ xương
 - [x] Giao diện tiếng Việt
 - [x] Gợi ý mỗi màn 3 bậc (ý tưởng, cách viết, lời giải + chép vào khung code); nút Gợi ý nhấp nháy sau 2 lần thua
 - [x] Khung code kiểu VS Code: gõ vài chữ hiện danh sách hàm và lệnh kèm mô tả, ↑/↓ chọn, Tab hoặc Enter chèn (for/while/if chèn sẵn khung), Ctrl+Space mở tay; tự đóng ( [ {, gõ đè dấu đóng, Enter giữa {} tách khối, Backspace xoá cả cặp, Alt+↑/↓ dời dòng, Shift+Tab lùi lề, Ctrl+Z hoàn tác

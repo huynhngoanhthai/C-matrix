@@ -18,6 +18,7 @@
   #side.dim { opacity: .45; pointer-events: none; }
   #lvls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 15px; }
   #lvls button { width: 34px; padding: 4px 0; }
+  #lvls .grp { width: 92px; } #lvls .br { flex-basis: 100%; height: 0; }
   #lvls button.done { background: #24432c; border-color: #4f9a5e; }
   #lvls button.cur { outline: 2px solid #ffd257; }
   #info h2 { margin: 0 0 4px; font-size: 19px; color: #ffd257; }
@@ -546,7 +547,7 @@ function makeWorld(li) {
   grid.forEach((row, y) => row.forEach((ch, x) => {
     if (ch === 'S') { w.hero = { x, y, dir: L.dir, px: x, py: y, pdir: L.dir, dead: null }; }
     if (ch === 'E') w.exit = { x, y };
-    if (ch === '^' || (ch >= '1' && ch <= '3')) {
+    if (ch === '^' || (ch >= '1' && ch <= '9')) {
       const s = { x, y, off: ch === '^' ? 0 : +ch, label: String.fromCharCode(65 + letter++) };
       w.spikes.push(s); w.hazards.push({ kind: 'spike', ref: s });
     }
@@ -563,7 +564,7 @@ function makeWorld(li) {
   w.spikeAt = (x, y) => w.spikes.find(s => s.x === x && s.y === y);
   w.spikeUp = (s, t) => (t + s.off) % L.spike.period < L.spike.up;
   w.shieldUp = (e, t) => (t + e.off) % e.period < e.up;
-  w.enemyPos = (e, t) => (e.type === 'slime' ? pingPong(e.path, t) : [e.x, e.y]);
+  w.enemyPos = (e, t) => (e.type === 'slime' ? pingPong(e.path, t + (e.phase || 0)) : [e.x, e.y]);
   w.enemyAt = (x, y, t) => w.enemies.find(e => !e.dead && (([ex, ey]) => ex === x && ey === y)(w.enemyPos(e, t)));
   w.sense = name => {
     const h = w.hero, fx = h.x + DX[h.dir], fy = h.y + DY[h.dir], t = w.t;
@@ -611,7 +612,7 @@ function loadLevel(li) {
   state.level = li; world = makeWorld(li);
   stopRun('idle'); run.msg = ''; particles.length = 0;
   const L = LEVELS[li];
-  ui.info.innerHTML = `<h2>Màn ${li + 1} · ${L.name}</h2><p>${L.desc}</p><p class="learn">Mới: ${L.learn.map(s => `<code>${esc(s)}</code>`).join('')}</p>`;
+  ui.info.innerHTML = `<h2>${partName(li)} · Màn ${li + 1} · ${L.name}</h2><p>${L.desc}</p><p class="learn">Mới: ${L.learn.map(s => `<code>${esc(s)}</code>`).join('')}</p>`;
   ui.code.value = progress.code[li] != null ? progress.code[li] : L.code;
   ui.code.scrollTop = 0; mark = { line: 0, cls: '' }; renderCode(); renderLevels();
   state.hints = 0; state.fails = 0; renderHint();
@@ -649,8 +650,9 @@ function win() {
   const L = world.L; let s = 1;
   if (run.stmts <= L.par.stmts) s++; if (run.ticks <= L.par.ticks) s++;
   run.status = 'win'; run.stars = s;
-  const last = state.level === LEVELS.length - 1;
-  run.msg = 'Thoát được!'; run.sub = last ? 'Enter hoặc bấm vào đây: xem kết quả' : 'Enter hoặc bấm vào đây: sang màn tiếp';
+  const last = state.level === LEVELS.length - 1, tutEnd = state.level === TUTORIAL - 1;
+  run.msg = tutEnd ? 'Xong phần hướng dẫn!' : 'Thoát được!';
+  run.sub = last ? 'Enter hoặc bấm vào đây: xem kết quả' : tutEnd ? 'Enter hoặc bấm vào đây: vào phần chơi chính thức' : 'Enter hoặc bấm vào đây: sang màn tiếp';
   ui.code.blur();
   progress.stars[state.level] = Math.max(progress.stars[state.level] || 0, s);
   progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length, state.level + 2)); save();
@@ -686,6 +688,8 @@ function doTick() {
       const lx = h.x + 2 * DX[h.dir], ly = h.y + 2 * DY[h.dir];
       if (w.isWall(fx, fy)) { run.anim = 'bump'; w.t++; fail('Không nhảy qua tường được!', act.line); return; }
       if (w.isWall(lx, ly)) { run.anim = 'bump'; w.t++; fail('Không có chỗ đáp: phía sau là tường!', act.line); return; }
+      const over = w.enemyAt(fx, fy, t); // slimes can be jumped over; skeletons are too tall
+      if (over && over.type === 'skel') { run.anim = 'bump'; w.t++; fail('Bộ xương quá cao, không nhảy qua được!', act.line); return; }
       h.x = lx; h.y = ly; sfx.jump();
       if (w.enemyAt(lx, ly, t)) { w.t++; fail('Đáp trúng đầu quái vật!', act.line); return; }
       if (w.isPit(lx, ly)) { w.t++; fail('Đáp xuống vực!', act.line, 'pit'); return; }
@@ -752,9 +756,15 @@ function log(msg, cls, clear) {
   const d = document.createElement('div'); d.className = cls; d.textContent = msg;
   ui.con.appendChild(d); ui.con.scrollTop = ui.con.scrollHeight;
 }
+const partName = li => (li < TUTORIAL ? 'Hướng dẫn' : 'Chính thức');
 function renderLevels() {
-  ui.lvls.innerHTML = '<span>Màn:</span>';
+  ui.lvls.innerHTML = '';
   LEVELS.forEach((L, i) => {
+    if (i === 0 || i === TUTORIAL) { // a row per part: tutorial, then the main part
+      if (i) { const br = document.createElement('div'); br.className = 'br'; ui.lvls.appendChild(br); }
+      const g = document.createElement('span'); g.className = 'grp'; g.textContent = partName(i) + ':';
+      ui.lvls.appendChild(g);
+    }
     const b = document.createElement('button'); b.textContent = i + 1;
     b.title = `${L.name}${progress.stars[i] ? ` · ${progress.stars[i]}/3 sao` : ''}`;
     b.disabled = i >= progress.unlocked;
@@ -922,7 +932,7 @@ function noteFail() {
 }
 ui.ref.innerHTML = [
   ['moveForward();', 'đi tới 1 ô (1 nhịp)'], ['turnLeft(); turnRight();', 'xoay 90 độ (1 nhịp)'],
-  ['jump();', 'nhảy qua 1 ô, đáp ở ô thứ 2 (1 nhịp)'], ['attack();', 'chém ô phía trước (1 nhịp)'],
+  ['jump();', 'nhảy qua 1 ô (vực, gai, hoặc đầu slime; không qua được bộ xương), đáp ở ô thứ 2 (1 nhịp)'], ['attack();', 'chém ô phía trước (1 nhịp)'],
   ['wait(n);', 'đứng chờ n nhịp'], ['isWallAhead()', 'phía trước là tường?'],
   ['isTrapAhead()', 'phía trước là vực hoặc gai?'], ['isEnemyAhead()', 'có quái ngay trước mặt?'],
   ['isShieldUp()', 'bộ xương trước mặt đang giơ khiên?'], ['isSafeAhead()', 'bước tới ở nhịp sau có an toàn?'],
@@ -1021,7 +1031,7 @@ const ease = p => p * p * (3 - 2 * p);
 function drawHud() {
   const L = world.L;
   ctx.fillStyle = '#100d16'; ctx.fillRect(0, 0, W, 54); ctx.fillStyle = '#2a2338'; ctx.fillRect(0, 54, W, 3);
-  text(`Màn ${state.level + 1}/${LEVELS.length}: ${L.name}`, 16, 20, 18, '#ffd257', 'left', true);
+  text(`${partName(state.level)} · Màn ${state.level + 1}/${LEVELS.length}: ${L.name}`, 16, 20, 17, '#ffd257', 'left', true);
   const best = progress.stars[state.level] || 0;
   for (let i = 0; i < 3; i++) spr(SPR.star[i < best ? 1 : 0], W - 92 + i * 26, 6, 24);
   const st = { idle: 'xem trước', running: 'đang chạy', fail: 'thua', win: 'thắng', error: 'lỗi', stopped: 'đã dừng' }[run.status];
@@ -1134,11 +1144,14 @@ const scenes = {
     update() { if (pressed('Enter')) { scene = 'play'; loadLevel(0); } },
     draw() {
       drawTitleBg(0);
-      text('Bạn đã thoát khỏi hầm ngục!', W / 2, 200, 32, '#7ee08a', 'center', true);
-      text(`Tổng: ${totalStars()}/${LEVELS.length * 3} sao`, W / 2, 260, 24, '#ffd257', 'center', true);
-      LEVELS.forEach((L, i) => {
-        const y = 310 + i * 30; text(`${i + 1}. ${L.name}`, 150, y, 16, '#d8d2e4', 'left');
-        for (let k = 0; k < 3; k++) spr(SPR.star[k < (progress.stars[i] || 0) ? 1 : 0], 430 + k * 26, y - 12, 24);
+      text('Bạn đã thoát khỏi hầm ngục!', W / 2, 170, 32, '#7ee08a', 'center', true);
+      text(`Tổng: ${totalStars()}/${LEVELS.length * 3} sao`, W / 2, 222, 24, '#ffd257', 'center', true);
+      const half = Math.ceil(LEVELS.length / 2);
+      text('Hướng dẫn', 30, 266, 16, '#a89cc0', 'left', true); text('Chính thức', 340, 266, 16, '#a89cc0', 'left', true);
+      LEVELS.forEach((L, i) => { // two columns: tutorial left, main part right
+        const x = i < half ? 30 : 340, y = 300 + (i % half) * 30;
+        text(`${i + 1}. ${L.name}`, x, y, 15, '#d8d2e4', 'left');
+        for (let k = 0; k < 3; k++) spr(SPR.star[k < (progress.stars[i] || 0) ? 1 : 0], x + 210 + k * 24, y - 11, 22);
       });
       text('Enter: chơi lại từ màn 1 (giữ sao và code)', W / 2, 600, 18, '#fff');
     },
