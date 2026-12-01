@@ -15,6 +15,7 @@
 After play: có thêm phần gợi ý nhé.
 After play: khi tôi code phỉa giống IDE chút là kiểu như vscode á hiện thị các hamf cần rồi tad để duy chuyển.
 After play: có hàm check look (có nghĩa là nhìn) nếu trước mặt là j thì trả về tương ứ vd nếu trước là đường thì trả về 1, né là tường thì trả về 2, nếu là quái thì trả về 3,.. kiểu v
+After play: phần IDE chưa mược lắm khi mới máy dấu {} hoặc [] thì tự mở đống luôn với chưa đề alt + muỗi tên để duy chuyển line đó nữa
 
 **Pitch:** Không bấm phím — bạn viết code C++ để dẫn hiệp sĩ pixel thoát hầm ngục, canh đúng nhịp để nhảy qua bẫy gai và chém quái.
 
@@ -57,7 +58,7 @@ Rắc rối thật ở màn 4 (khoảng phút 3): bẫy gai theo chu kỳ, phả
 - [x] 8 màn tăng dần, chấm sao, lưu tiến độ trên máy
 - [x] Giao diện tiếng Việt
 - [x] Gợi ý mỗi màn 3 bậc (ý tưởng, cách viết, lời giải + chép vào khung code); nút Gợi ý nhấp nháy sau 2 lần thua
-- [x] Khung code kiểu VS Code: gõ vài chữ hiện danh sách hàm và lệnh kèm mô tả, ↑/↓ chọn, Tab hoặc Enter chèn (for/while/if chèn sẵn khung), Ctrl+Space mở tay
+- [x] Khung code kiểu VS Code: gõ vài chữ hiện danh sách hàm và lệnh kèm mô tả, ↑/↓ chọn, Tab hoặc Enter chèn (for/while/if chèn sẵn khung), Ctrl+Space mở tay; tự đóng ( [ {, gõ đè dấu đóng, Enter giữa {} tách khối, Backspace xoá cả cặp, Alt+↑/↓ dời dòng, Shift+Tab lùi lề, Ctrl+Z hoàn tác
 - [x] look(): nhìn ô trước mặt, trả về 1 đường (PATH), 2 tường (WALL), 3 quái (ENEMY), 4 gai (SPIKE), 5 vực (PIT), 6 cửa ra (EXIT); dùng được tên hằng: if (look() == WALL)
 
 ## Your systems

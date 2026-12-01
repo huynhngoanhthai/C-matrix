@@ -87,7 +87,7 @@
   <div id="ref"></div>
   <div id="hint"></div>
   <div id="console"></div>
-  <div class="hint">Gõ vài chữ: hiện gợi ý lệnh, ↑/↓ chọn, Tab chèn (Ctrl+Space mở) · Ctrl+Enter: chạy · ngoài khung code: Enter chạy, R làm lại, P tạm dừng, M tắt tiếng</div>
+  <div class="hint">Gõ vài chữ: hiện gợi ý lệnh, ↑/↓ chọn, Tab chèn (Ctrl+Space mở) · Alt+↑/↓: dời dòng · Ctrl+Z: hoàn tác · Ctrl+Enter: chạy · ngoài khung code: Enter chạy, R làm lại, P tạm dừng, M tắt tiếng</div>
 </div>
 <script src="config.js"></script>
 <script>
@@ -821,9 +821,31 @@ function acAccept() {
   const ls = v.lastIndexOf('\n', ac.start - 1) + 1, ind = v.slice(ls, ac.start).match(/^\s*/)[0];
   let ins = c[1].replace(/\n/g, '\n' + ind);
   const a = ins.indexOf('§'); ins = ins.replace('§', ''); const b = ins.indexOf('¤'); ins = ins.replace('¤', '');
-  ta.setRangeText(ins, ac.start, pos, 'end');
-  if (a >= 0) ta.setSelectionRange(ac.start + a, ac.start + b);
+  edit(ac.start, pos, ins, a >= 0 ? ac.start + a : null, a >= 0 ? ac.start + b : null);
+}
+// Every editor change goes through here so Ctrl+Z still undoes it (execCommand keeps the undo stack).
+function edit(from, to, text, selA = null, selB = selA) {
+  const ta = ui.code;
+  ta.setSelectionRange(from, to);
+  if (!(from === to && !text) && !document.execCommand(text ? 'insertText' : 'delete', false, text)) ta.setRangeText(text, from, to, 'end');
+  if (selA != null) ta.setSelectionRange(selA, selB);
   acClose(); renderCode();
+}
+const PAIRS = { '(': ')', '[': ']', '{': '}' }, CLOSERS = ')]}';
+const lineStart = (v, i) => v.lastIndexOf('\n', i - 1) + 1;
+const lineEnd = (v, i) => { const j = v.indexOf('\n', i); return j < 0 ? v.length : j; };
+function moveLines(dir) { // Alt+Up / Alt+Down, the lines the caret or selection touches
+  const ta = ui.code, v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+  const ls = lineStart(v, s), le = lineEnd(v, e > s && v[e - 1] === '\n' ? e - 1 : e), block = v.slice(ls, le);
+  if (dir < 0) {
+    if (ls === 0) return;
+    const ps = lineStart(v, ls - 1), prev = v.slice(ps, ls - 1), d = prev.length + 1;
+    edit(ps, le, block + '\n' + prev, s - d, e - d);
+  } else {
+    if (le >= v.length) return;
+    const ne = lineEnd(v, le + 1), next = v.slice(le + 1, ne), d = next.length + 1;
+    edit(ls, ne, next + '\n' + block, s + d, e + d);
+  }
 }
 acBox.addEventListener('mousedown', e => {
   e.preventDefault(); const it = e.target.closest('.it'); if (!it) return;
@@ -835,6 +857,7 @@ ui.code.addEventListener('click', acClose);
 ui.code.addEventListener('keydown', e => {
   const ta = ui.code, s = ta.selectionStart, v = ta.value;
   if (e.code === 'Space' && e.ctrlKey) { e.preventDefault(); acUpdate(true); return; }
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); moveLines(e.key === 'ArrowUp' ? -1 : 1); return; }
   if (ac.open) {
     const n = Math.min(8, ac.items.length);
     if (e.key === 'ArrowDown') { e.preventDefault(); ac.sel = (ac.sel + 1) % n; acRender(); return; }
@@ -843,12 +866,27 @@ ui.code.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); acClose(); return; }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') acClose();
   }
-  if (e.key === 'Tab') { e.preventDefault(); ta.setRangeText('    ', s, ta.selectionEnd, 'end'); renderCode(); }
-  else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { // keep the indent, add one after '{'
+  const se = ta.selectionEnd, prev = v[s - 1], next = v[s];
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Tab' && e.shiftKey) { // outdent the line
+    e.preventDefault(); const ls = lineStart(v, s), n = v.slice(ls, ls + 4).match(/^ */)[0].length;
+    if (n) edit(ls, ls + n, '', Math.max(ls, s - n), Math.max(ls, se - n));
+  } else if (e.key === 'Tab') { e.preventDefault(); edit(s, se, '    '); }
+  else if (e.key === 'Enter') { // keep the indent; one more after '{'; between {} the closer goes to its own line
     e.preventDefault();
-    const ls = v.lastIndexOf('\n', s - 1) + 1, ind = v.slice(ls, s).match(/^\s*/)[0];
-    const extra = v.slice(ls, s).trimEnd().endsWith('{') ? '    ' : '';
-    ta.setRangeText('\n' + ind + extra, s, ta.selectionEnd, 'end'); renderCode();
+    const ls = lineStart(v, s), ind = v.slice(ls, s).match(/^\s*/)[0];
+    const open = v.slice(ls, s).trimEnd().endsWith('{');
+    if (open && next === '}' && s === se) edit(s, s, '\n' + ind + '    \n' + ind, s + ind.length + 5);
+    else edit(s, se, '\n' + ind + (open ? '    ' : ''));
+  } else if (PAIRS[e.key]) { // auto-close, or wrap the selection
+    e.preventDefault();
+    edit(s, se, e.key + v.slice(s, se) + PAIRS[e.key], s + 1, se + 1);
+  } else if (CLOSERS.includes(e.key)) {
+    if (s === se && next === e.key) { e.preventDefault(); ta.setSelectionRange(s + 1, s + 1); return; } // type over the auto-closed one
+    const ls = lineStart(v, s);
+    if (e.key === '}' && s === se && /^ {4,}$/.test(v.slice(ls, s))) { e.preventDefault(); edit(s - 4, s, '}'); } // '}' on a blank line steps back one indent
+  } else if (e.key === 'Backspace' && s === se && PAIRS[prev] && PAIRS[prev] === next) { // delete an empty pair together
+    e.preventDefault(); edit(s - 1, s + 1, '');
   }
 });
 for (const id of ['run', 'stop', 'reset', 'speed', 'help']) $(id).onmousedown = e => e.preventDefault();
