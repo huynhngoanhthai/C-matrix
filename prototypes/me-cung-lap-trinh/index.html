@@ -57,7 +57,7 @@
   #ac .it { padding: 0 8px; cursor: pointer; white-space: nowrap; overflow: hidden; color: #d4d4d4; }
   #ac .it.sel { background: #04395e; color: #fff; }
   #ac .ic { display: inline-block; width: 16px; height: 16px; line-height: 16px; margin-right: 7px; text-align: center; font-size: 12px; font-weight: bold; vertical-align: -2px; }
-  #ac .ic.f { background: #6a3d9a; color: #fff; } #ac .ic.k { background: #2f5d8a; color: #fff; }
+  #ac .ic.f { background: #6a3d9a; color: #fff; } #ac .ic.k { background: #2f5d8a; color: #fff; } #ac .ic.c { background: #a8693c; color: #fff; }
   #ac .ds { float: right; color: #8d8d8d; font: 13px/24px "Segoe UI", Tahoma, sans-serif; margin-left: 10px; }
   #ac .it.sel .ds { color: #cfe3f5; }
   #hintBtn { background: #4a3a14; border-color: #b8952f; }
@@ -277,7 +277,9 @@ function spr(s, x, y, size, rot = 0, alpha = 1) {
 
 // ---- The C++ subset: lexer, parser, generator interpreter ----------------------------------
 const ACTIONS = ['moveForward', 'turnLeft', 'turnRight', 'jump', 'attack', 'wait'];
-const SENSORS = ['isWallAhead', 'isTrapAhead', 'isEnemyAhead', 'isShieldUp', 'isSafeAhead', 'atExit', 'getTick', 'getTime'];
+const SENSORS = ['isWallAhead', 'isTrapAhead', 'isEnemyAhead', 'isShieldUp', 'isSafeAhead', 'atExit', 'getTick', 'getTime', 'look'];
+// What look() returns; preset as read-only names so code can say look() == WALL.
+const LOOK = { PATH: 1, WALL: 2, ENEMY: 3, SPIKE: 4, PIT: 5, EXIT: 6 };
 const BUILTINS = ACTIONS.concat(SENSORS);
 const TYPES = ['int', 'bool', 'auto', 'long', 'short', 'unsigned'];
 const err = (msg, line) => ({ ccErr: true, msg, line });
@@ -444,7 +446,7 @@ function parse(src) {
 const BREAK = { b: 1 }, CONT = { c: 1 }, RET = { r: 1 };
 function interpreter(prog, world) {
   let ops = 0;
-  const scopes = [new Map()];
+  const scopes = [new Map(Object.entries(LOOK))];
   const tick = line => { if (++ops > tune.max_ops) throw err('Code chạy mãi mà nhân vật không làm gì: có vòng lặp vô hạn?', line); };
   const find = (name, line) => {
     for (let i = scopes.length - 1; i >= 0; i--) if (scopes[i].has(name)) return scopes[i];
@@ -577,6 +579,13 @@ function makeWorld(li) {
       case 'atExit': return +(h.x === w.exit.x && h.y === w.exit.y);
       case 'getTick': return t;
       case 'getTime': return t * tune.tick_ms;
+      case 'look':
+        if (w.enemyAt(fx, fy, t)) return LOOK.ENEMY;
+        if (w.isWall(fx, fy)) return LOOK.WALL;
+        if (w.spikeAt(fx, fy)) return LOOK.SPIKE;
+        if (w.isPit(fx, fy)) return LOOK.PIT;
+        if (w.exit.x === fx && w.exit.y === fy) return LOOK.EXIT;
+        return LOOK.PATH;
     }
     return 0;
   };
@@ -718,7 +727,7 @@ function hlLine(s) {
     if (cm) return `<span class="cm">${esc(m)}</span>`;
     if (pp) return `<span class="pp">${esc(m)}</span>`;
     if (num) return `<span class="num">${m}</span>`;
-    if (id) return KW.has(m) ? `<span class="kw">${m}</span>` : BUILTINS.includes(m) ? `<span class="fn">${m}</span>` : m;
+    if (id) return KW.has(m) ? `<span class="kw">${m}</span>` : BUILTINS.includes(m) ? `<span class="fn">${m}</span>` : m in LOOK ? `<span class="num">${m}</span>` : m;
     return esc(m);
   });
 }
@@ -769,6 +778,9 @@ const COMPLETIONS = [
   ['isEnemyAhead', 'isEnemyAhead()', 'Có quái ngay trước mặt?', 'f'], ['isShieldUp', 'isShieldUp()', 'Bộ xương trước mặt đang giơ khiên?', 'f'],
   ['isSafeAhead', 'isSafeAhead()', 'Bước tới ở nhịp sau có an toàn?', 'f'], ['atExit', 'atExit()', 'Đã tới cửa chưa?', 'f'],
   ['getTick', 'getTick()', 'Nhịp hiện tại', 'f'], ['getTime', 'getTime()', 'Thời gian đã chạy (ms)', 'f'],
+  ['look', 'look()', 'Nhìn ô trước mặt: trả về 1..6', 'f'], ['PATH', 'PATH', 'look() == 1: đường đi', 'c'],
+  ['WALL', 'WALL', 'look() == 2: tường', 'c'], ['ENEMY', 'ENEMY', 'look() == 3: quái', 'c'],
+  ['SPIKE', 'SPIKE', 'look() == 4: gai', 'c'], ['PIT', 'PIT', 'look() == 5: vực', 'c'], ['EXIT', 'EXIT', 'look() == 6: cửa ra', 'c'],
   ['for', 'for (int i = 0; i < §3¤; i++) {\n    \n}', 'Vòng lặp n lần', 'k'], ['while', 'while (§¤) {\n    \n}', 'Lặp khi điều kiện còn đúng', 'k'],
   ['if', 'if (§¤) {\n    \n}', 'Làm khi điều kiện đúng', 'k'], ['else', 'else {\n    §¤\n}', 'Ngược lại', 'k'],
   ['do', 'do {\n    §¤\n} while ();', 'Làm rồi mới kiểm tra điều kiện', 'k'], ['int', 'int §x¤ = 0;', 'Khai báo biến số nguyên', 'k'],
@@ -802,7 +814,7 @@ function acUpdate(force) {
 function acRender() {
   acBox.style.display = 'block';
   acBox.innerHTML = ac.items.slice(0, 8).map((c, i) =>
-    `<div class="it${i === ac.sel ? ' sel' : ''}" data-i="${i}"><span class="ic ${c[3]}">${c[3] === 'f' ? 'f' : 'k'}</span>${esc(c[0])}<span class="ds">${esc(c[2])}</span></div>`).join('');
+    `<div class="it${i === ac.sel ? ' sel' : ''}" data-i="${i}"><span class="ic ${c[3]}">${c[3]}</span>${esc(c[0])}<span class="ds">${esc(c[2])}</span></div>`).join('');
 }
 function acAccept() {
   const ta = ui.code, c = ac.items[ac.sel], pos = ta.selectionStart, v = ta.value;
@@ -877,6 +889,8 @@ ui.ref.innerHTML = [
   ['isTrapAhead()', 'phía trước là vực hoặc gai?'], ['isEnemyAhead()', 'có quái ngay trước mặt?'],
   ['isShieldUp()', 'bộ xương trước mặt đang giơ khiên?'], ['isSafeAhead()', 'bước tới ở nhịp sau có an toàn?'],
   ['atExit()', 'đã tới cửa chưa?'], ['getTick() / getTime()', 'nhịp hiện tại / thời gian (ms)'],
+  ['look()', 'nhìn ô trước mặt, trả về: 1 PATH đường · 2 WALL tường · 3 ENEMY quái · 4 SPIKE gai · 5 PIT vực · 6 EXIT cửa ra'],
+  ['switch (look()) { case WALL: ... }', 'không có; dùng if (look() == WALL) ... else if ...'],
   ['for, while, do-while, if/else', 'vòng lặp và rẽ nhánh như C++'], ['int x = 0; x++; x += 2;', 'biến số nguyên'],
   ['&& || ! == != < > <= >=', 'phép so sánh và logic'], ['int main() { ... return 0; }', 'có thể viết, không bắt buộc'],
 ].map(([c, d]) => `<div><code>${esc(c)}</code>: ${d}</div>`).join('');
