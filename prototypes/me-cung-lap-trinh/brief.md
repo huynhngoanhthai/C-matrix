@@ -12,6 +12,8 @@
 7. Ngôn ngữ: tiếng việt
 8. Phạm vi: full
 
+After play: có thêm phần gợi ý nhé.
+
 **Pitch:** Không bấm phím — bạn viết code C++ để dẫn hiệp sĩ pixel thoát hầm ngục, canh đúng nhịp để nhảy qua bẫy gai và chém quái.
 
 **Genre:** programming puzzle (giải đố lập trình) trong mê cung
@@ -52,6 +54,7 @@ Rắc rối thật ở màn 4 (khoảng phút 3): bẫy gai theo chu kỳ, phả
 - [x] Bố cục: mê cung pixel bên trái, ô code bên phải với tô màu cú pháp và tô sáng dòng đang chạy
 - [x] 8 màn tăng dần, chấm sao, lưu tiến độ trên máy
 - [x] Giao diện tiếng Việt
+- [x] Gợi ý mỗi màn 3 bậc (ý tưởng, cách viết, lời giải + chép vào khung code); nút Gợi ý nhấp nháy sau 2 lần thua
 
 ## Your systems
 - chạy như app trên máy tính · later

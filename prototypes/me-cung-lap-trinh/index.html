@@ -14,7 +14,7 @@
   #left { flex: 1 1 54%; min-width: 0; display: flex; align-items: center; justify-content: center; }
   canvas { display: block; }
   #side { flex: 0 0 46%; max-width: 680px; box-sizing: border-box; height: 100%; padding: 10px 12px;
-    display: flex; flex-direction: column; gap: 8px; background: #120f19; border-left: 3px solid #2a2338; }
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto; background: #120f19; border-left: 3px solid #2a2338; }
   #side.dim { opacity: .45; pointer-events: none; }
   #lvls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 15px; }
   #lvls button { width: 34px; padding: 4px 0; }
@@ -23,7 +23,7 @@
   #info h2 { margin: 0 0 4px; font-size: 19px; color: #ffd257; }
   #info p { margin: 0 0 4px; font-size: 15px; line-height: 1.4; }
   #info .learn code { background: #2a2338; padding: 1px 5px; margin-right: 4px; color: #8fe3ff; }
-  #editor { flex: 1 1 auto; min-height: 160px; position: relative; display: flex; background: #17131f;
+  #editor { flex: 1 1 auto; min-height: 120px; position: relative; display: flex; background: #17131f;
     border: 2px solid #2d2640; }
   #gutter { width: 40px; overflow: hidden; background: #110e17; color: #8a80a0; text-align: right;
     font: 15px/22px Consolas, "Courier New", monospace; padding-top: 10px; box-sizing: border-box; }
@@ -45,13 +45,21 @@
   #run::before { content: ""; display: inline-block; border-left: 10px solid #fff; border-top: 6px solid transparent;
     border-bottom: 6px solid transparent; margin-right: 7px; vertical-align: -1px; }
   #stop::before { content: ""; display: inline-block; width: 10px; height: 10px; background: #fff; margin-right: 7px; }
-  #console { height: 74px; overflow: auto; background: #0d0b12; border: 2px solid #2d2640; padding: 6px 8px;
+  #console { flex-shrink: 0; height: 74px; overflow: auto; background: #0d0b12; border: 2px solid #2d2640; padding: 6px 8px;
     font: 14px/20px Consolas, "Courier New", monospace; box-sizing: border-box; }
   #console .ok { color: #7ee08a; } #console .bad { color: #ff7b6e; } #console .note { color: #a89cc0; }
   #ref { font-size: 14px; max-height: 150px; overflow: auto; background: #0d0b12; border: 2px solid #2d2640; padding: 6px 8px; display: none; }
   #ref.open { display: block; }
   #ref code { color: #8fe3ff; } #ref div { margin: 2px 0; }
   .hint { font-size: 14px; color: #8d82a6; }
+  #hintBtn { background: #4a3a14; border-color: #b8952f; }
+  #hintBtn.pulse { animation: pulse 1s ease-in-out infinite alternate; }
+  @keyframes pulse { to { background: #8a6a1c; } }
+  #hint { display: none; flex-shrink: 0; min-height: 70px; max-height: 190px; overflow: auto; background: #1c1708; border: 2px solid #6b5520; padding: 6px 10px; font-size: 15px; line-height: 1.45; }
+  #hint.open { display: block; }
+  #hint p { margin: 2px 0 6px; } #hint b { color: #ffd257; }
+  #hint pre { margin: 4px 0; padding: 6px 8px; background: #0d0b12; font: 14px/20px Consolas, "Courier New", monospace; color: #d8d2e4; }
+  #hint button { padding: 3px 10px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -66,8 +74,10 @@
     <button id="reset" title="R">Làm lại</button>
     <button id="speed">Tốc độ x1</button>
     <button id="help">Bảng lệnh</button>
+    <button id="hintBtn">Gợi ý (0/3)</button>
   </div>
   <div id="ref"></div>
+  <div id="hint"></div>
   <div id="console"></div>
   <div class="hint">Ctrl+Enter: chạy · ngoài khung code: Enter chạy, R làm lại, P tạm dừng, M tắt tiếng</div>
 </div>
@@ -587,6 +597,7 @@ function loadLevel(li) {
   ui.info.innerHTML = `<h2>Màn ${li + 1} · ${L.name}</h2><p>${L.desc}</p><p class="learn">Mới: ${L.learn.map(s => `<code>${esc(s)}</code>`).join('')}</p>`;
   ui.code.value = progress.code[li] != null ? progress.code[li] : L.code;
   ui.code.scrollTop = 0; mark = { line: 0, cls: '' }; renderCode(); renderLevels();
+  state.hints = 0; state.fails = 0; renderHint();
   log(`Màn ${li + 1}: ${L.name}. Viết code rồi bấm Chạy.`, 'note', true);
 }
 function stopRun(status) {
@@ -602,7 +613,7 @@ function runCode() {
   try { parsed = parse(ui.code.value); } catch (e) {
     if (!e.ccErr) throw e;
     markLine(e.line, 'err'); log(`Lỗi dòng ${e.line}: ${e.msg}`, 'bad'); sfx.err();
-    run.status = 'error'; run.msg = 'Lỗi cú pháp'; run.sub = `Dòng ${e.line}: ${e.msg}`; return;
+    run.status = 'error'; run.msg = 'Lỗi cú pháp'; run.sub = `Dòng ${e.line}: ${e.msg}`; noteFail(); return;
   }
   world = makeWorld(state.level); world.t = 0;
   run.gen = interpreter(parsed.prog, world); run.stmts = parsed.stmts;
@@ -614,6 +625,7 @@ const beat = () => tune.tick_ms / 1000 / speed;
 function fail(msg, line, how = 'hit') {
   run.status = 'fail'; run.msg = msg; run.sub = `Dòng ${line}. Sửa code rồi bấm Chạy lại.`;
   world.hero.dead = how; markLine(line, 'err'); log(`Thua ở nhịp ${world.t}, dòng ${line}: ${msg}`, 'bad'); sfx.die();
+  noteFail();
   events.push('fail');
 }
 function win() {
@@ -755,6 +767,31 @@ $('stop').onclick = () => { if (run.status === 'running') { run.status = 'stoppe
 $('reset').onclick = resetRun;
 $('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('speed').textContent = `Tốc độ x${speed}`; };
 $('help').onclick = () => ui.ref.classList.toggle('open');
+// Hints: each press shows one more (idea, shape, full answer); 2 failed runs make the button pulse.
+const hintBox = $('hint'), hintBtn = $('hintBtn');
+hintBtn.onmousedown = e => e.preventDefault();
+hintBtn.onclick = () => {
+  if (scene !== 'play') return;
+  const hs = HINTS[state.level] || [];
+  if (state.hints < hs.length) state.hints++;
+  hintBox.classList.add('open'); renderHint();
+  hintBox.scrollTop = hintBox.scrollHeight;
+};
+function renderHint() {
+  const hs = HINTS[state.level] || [], n = state.hints;
+  hintBtn.textContent = `Gợi ý (${n}/${hs.length})`; hintBtn.classList.remove('pulse');
+  if (!n) { hintBox.classList.remove('open'); hintBox.innerHTML = ''; return; }
+  const names = ['Ý tưởng', 'Cách viết', 'Lời giải'];
+  hintBox.innerHTML = hs.slice(0, n).map((h, i) => i === 2
+    ? `<p><b>${names[i]}:</b></p><pre>${esc(h)}</pre><button id="useSol">Chép vào khung code</button>`
+    : `<p><b>${names[i]}:</b> ${esc(h)}</p>`).join('');
+  const use = $('useSol');
+  if (use) use.onclick = () => { ui.code.value = hs[2]; progress.code[state.level] = hs[2]; save(); resetRun(); renderCode(); log('Đã chép lời giải. Bấm Chạy để xem.', 'note'); };
+}
+function noteFail() {
+  state.fails = (state.fails || 0) + 1;
+  if (state.fails === 2 && state.hints < 3) { hintBtn.classList.add('pulse'); log('Bí rồi? Bấm Gợi ý để xem từng bước.', 'note'); }
+}
 ui.ref.innerHTML = [
   ['moveForward();', 'đi tới 1 ô (1 nhịp)'], ['turnLeft(); turnRight();', 'xoay 90 độ (1 nhịp)'],
   ['jump();', 'nhảy qua 1 ô, đáp ở ô thứ 2 (1 nhịp)'], ['attack();', 'chém ô phía trước (1 nhịp)'],

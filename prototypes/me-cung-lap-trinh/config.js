@@ -63,3 +63,23 @@ window.LEVELS = [
     learn: ['isShieldUp()', 'int main() { ... }'],
     code: 'int main() {\n    // Thoát khỏi hầm ngục!\n    moveForward();\n    \n    return 0;\n}\n' },
 ];
+
+// Hints per level, revealed one at a time by the Gợi ý button: the idea, the shape, then the full answer.
+window.HINTS = [
+  ['Cửa cách hiệp sĩ 4 ô về bên phải.', 'Mỗi moveForward(); đi đúng 1 ô. Cần 4 lệnh.',
+   'moveForward();\nmoveForward();\nmoveForward();\nmoveForward();\n'],
+  ['Đi tới chỗ quẹo, xoay mặt xuống dưới, đi tiếp rồi xoay lại sang phải.', 'turnRight(); xoay theo chiều kim đồng hồ: đang nhìn sang phải thì quay xuống dưới. turnLeft(); thì ngược lại.',
+   'moveForward();\nmoveForward();\nturnRight();\nmoveForward();\nmoveForward();\nturnLeft();\nmoveForward();\nmoveForward();\n'],
+  ['Mỗi bậc thang là: đi 1 ô, quẹo xuống, đi 1 ô, quẹo lại sang phải.', 'Đặt 4 lệnh của 1 bậc vào trong for (int i = 0; i < 5; i++) { ... }, sau vòng lặp thêm 1 moveForward();',
+   'for (int i = 0; i < 5; i++) {\n    moveForward();\n    turnRight();\n    moveForward();\n    turnLeft();\n}\nmoveForward();\n'],
+  ['Nhìn bảng nhịp: gai A lên ở nhịp 3-4, xuống ở nhịp 5-6. Bước lên gai đúng lúc nó đang xuống.', 'Đi 2 ô (tới nhịp 2), chờ wait(2); để qua nhịp 3-4, rồi đi tiếp ở nhịp 5. Hoặc nhảy qua gai bằng jump();',
+   'for (int i = 0; i < 2; i++) moveForward();\nwait(2);\nfor (int i = 0; i < 4; i++) moveForward();\n'],
+  ['jump(); bay qua ô ngay trước mặt và đáp ở ô thứ 2. Nhảy qua cả vực lẫn gai.', 'Đứng sát mép vực rồi jump();. Gai và vực thứ hai liền nhau qua 1 ô đất: nhảy 2 lần liên tiếp.',
+   'moveForward();\njump();\nmoveForward();\njump();\njump();\nmoveForward();\n'],
+  ['Slime đi qua lại giữa 3 ô. Đừng đứng trong đường tuần của nó: dừng ở ô thứ 4.', 'Đi 3 ô, chờ cho tới khi isEnemyAhead() đúng (hoặc wait(3);), rồi attack(); và đi tiếp 5 ô.',
+   'for (int i = 0; i < 3; i++) moveForward();\nwhile (!isEnemyAhead()) wait(1);\nattack();\nfor (int i = 0; i < 5; i++) moveForward();\n'],
+  ['Trong vòng lặp, mỗi lần chỉ làm 1 việc: gặp tường thì quẹo, an toàn thì đi, còn không thì chờ.', 'Dùng if (isWallAhead()) ... else if (isSafeAhead()) ... else ... bên trong while (!atExit()).',
+   'while (!atExit()) {\n    if (isWallAhead()) turnRight();\n    else if (isSafeAhead()) moveForward();\n    else wait(1);\n}\n'],
+  ['Từng đoạn một: nhảy qua vực, quẹo xuống, canh gai, chém slime, quẹo trái, chém bộ xương khi khiên hạ.', 'Gai: chờ 2 nhịp trước khi bước. Slime: while (!isEnemyAhead()) wait(1); attack();. Bộ xương: while (isShieldUp()) wait(1); attack();',
+   'int main() {\n    moveForward();\n    jump();\n    moveForward();\n    turnRight();\n    wait(2);\n    moveForward();\n    moveForward();\n    while (!isEnemyAhead()) wait(1);\n    attack();\n    for (int i = 0; i < 4; i++) moveForward();\n    turnRight();\n    moveForward();\n    while (isShieldUp()) wait(1);\n    attack();\n    for (int i = 0; i < 3; i++) moveForward();\n    return 0;\n}\n'],
+];
