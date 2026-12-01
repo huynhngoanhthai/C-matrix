@@ -11,6 +11,7 @@ window.CONFIG = {
   max_ops: { value: 100000, min: 1000, max: 1000000, step: 1000 }, // work between two actions before "infinite loop"
   wait_max: { value: 50, min: 1, max: 200, step: 1 },         // largest n wait(n) accepts
   jump_height: { value: 0.55, min: 0.2, max: 1, step: 0.05 }, // jump arc height, in tiles
+  rewind_ms: { value: 60, min: 10, max: 300, step: 10 },     // one beat of the rewind to beat 0 when Run is pressed, ms
 };
 
 // Levels. Layout: '#' wall, 'T' wall with torch, '.' floor, 'S' start, 'E' exit, 'O' pit,

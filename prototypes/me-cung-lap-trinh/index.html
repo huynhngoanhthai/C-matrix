@@ -249,12 +249,16 @@ function buildSprites() {
   };
   SPR.hero = sprite(p => hero(p, false));
   SPR.heroAtk = sprite(p => hero(p, true));
-  SPR.slime = [0, 1].map(fr => sprite(p => {
-    if (fr) { p(2, 7, 12, 7, 'e'); p(4, 6, 8, 1, 'e'); p(2, 12, 12, 2, 'E'); p(4, 8, 2, 2, 'L');
-      p(6, 9, 1, 2, 'k'); p(9, 9, 1, 2, 'k'); p(6, 9, 1, 1, 'w'); p(9, 9, 1, 1, 'w'); }
-    else { p(3, 5, 10, 9, 'e'); p(5, 3, 6, 2, 'e'); p(4, 4, 8, 1, 'e'); p(3, 12, 10, 2, 'E'); p(5, 6, 2, 2, 'L');
-      p(6, 8, 1, 2, 'k'); p(9, 8, 1, 2, 'k'); p(6, 8, 1, 1, 'w'); p(9, 8, 1, 1, 'w'); p(7, 11, 2, 1, 'E'); }
-  }));
+  // Slime, looking the way it is about to move (d: 0 up, 1 right, 2 down, 3 left), so it visibly turns at path ends.
+  const slime = (p, fr, d) => {
+    const ox = [0, 2, 0, -2][d], oy = [-2, 0, 1, 0][d], ey = fr ? 9 : 8;
+    if (fr) { p(2, 7, 12, 7, 'e'); p(4, 6, 8, 1, 'e'); p(2, 12, 12, 2, 'E'); p(4, 8, 2, 2, 'L'); }
+    else { p(3, 5, 10, 9, 'e'); p(5, 3, 6, 2, 'e'); p(4, 4, 8, 1, 'e'); p(3, 12, 10, 2, 'E'); p(5, 6, 2, 2, 'L'); }
+    for (const ex of [6, 9]) { p(ex + ox, ey + oy, 1, 2, 'k'); p(ex + ox, ey + oy, 1, 1, 'w'); }
+    if (d !== 0 && !fr) p(7 + ox, 11, 2, 1, 'E'); // mouth, hidden when it faces away
+  };
+  SPR.slimeDir = [0, 1, 2, 3].map(d => [0, 1].map(fr => sprite(p => slime(p, fr, d))));
+  SPR.slime = SPR.slimeDir[2];
   const skel = (p, shield) => {
     p(5, 1, 6, 5, 'u'); p(6, 6, 4, 1, 'U'); p(6, 3, 1, 2, 'k'); p(9, 3, 1, 2, 'k'); p(7, 6, 1, 1, 'k'); // skull
     p(7, 7, 2, 7, 'U'); for (let y = 8; y < 13; y += 2) p(5, y, 6, 1, 'u');                         // ribs
@@ -622,7 +626,10 @@ function loadLevel(li) {
 }
 function stopRun(status) {
   run.status = status; run.gen = null; run.acc = 0;
-  if (status === 'idle') { run.ticks = 0; run.anim = 'idle'; run.animT = 1; world = makeWorld(state.level); markLine(0, ''); }
+  if (status === 'idle') { // a fresh world, but the clock keeps its beat so slimes walk on instead of jumping back
+    const keep = world && world.li === state.level ? world.t % world.cycle : 0;
+    run.ticks = 0; run.anim = 'idle'; run.animT = 1; world = makeWorld(state.level); world.t = world.prevT = keep; markLine(0, '');
+  }
 }
 function resetRun() { stopRun('idle'); run.msg = ''; log('Đã đặt lại màn.', 'note'); }
 function runCode() {
@@ -635,9 +642,10 @@ function runCode() {
     markLine(e.line, 'err'); log(`Lỗi dòng ${e.line}: ${e.msg}`, 'bad'); sfx.err();
     run.status = 'error'; run.msg = 'Lỗi cú pháp'; run.sub = `Dòng ${e.line}: ${e.msg}`; noteFail(); return;
   }
-  world = makeWorld(state.level); world.t = 0;
   run.gen = interpreter(parsed.prog, world); run.stmts = parsed.stmts;
-  run.status = 'running'; run.acc = 0; run.ticks = 0; run.animT = 1;
+  // The run starts at beat 0: rewind the preview there the short way round, one beat at a time.
+  run.rewindDir = world.t <= world.cycle - world.t ? -1 : 1;
+  run.status = world.t ? 'rewind' : 'running'; run.acc = 0; run.ticks = 0; run.animT = 1;
   log(`Đang chạy... (${parsed.stmts} lệnh)`, 'note');
   events.push('run');
 }
@@ -679,6 +687,7 @@ function doTick() {
   run.line = act.line; run.ticks++; markLine(act.line, 'cur');
   h.px = h.x; h.py = h.y; h.pdir = h.dir; run.anim = act.kind; run.animT = 0;
   const t = w.t, fx = h.x + DX[h.dir], fy = h.y + DY[h.dir];
+  w.prevT = t; // every path below moves the clock to t + 1
   switch (act.kind) {
     case 'moveForward':
       if (w.isWall(fx, fy)) { run.anim = 'bump'; w.t++; fail('Đâm vào tường!', act.line); return; }
@@ -988,15 +997,18 @@ function drawWorld(w, time) {
   }
   // enemies
   for (const e of w.enemies) {
-    let ex, ey, a = 1;
+    let ex, ey, a = 1, look = e.look ?? 2;
     if (e.dead) { if (e.deadT > 0.6) continue; ex = e.dx; ey = e.dy; a = 1 - e.deadT / 0.6; }
     else {
-      const [cx, cy] = w.enemyPos(e, t), [qx, qy] = w.enemyPos(e, Math.max(0, t - 1));
-      const ep = run.status === 'idle' || run.status === 'running' || run.status === 'fail' || run.status === 'win' ? p : 1;
-      ex = qx + (cx - qx) * ease(ep); ey = qy + (cy - qy) * ease(ep);
+      const [cx, cy] = w.enemyPos(e, t), [qx, qy] = w.enemyPos(e, w.prevT ?? t); // walk from the last beat shown, never jump
+      ex = qx + (cx - qx) * ease(p); ey = qy + (cy - qy) * ease(p);
+      if (e.type === 'slime') { // face the next step, so it turns around at the end of its path
+        const [nx, ny] = w.enemyPos(e, run.status === 'rewind' && run.rewindDir < 0 ? t - 1 : t + 1);
+        if (nx !== cx || ny !== cy) look = e.look = nx > cx ? 1 : nx < cx ? 3 : ny > cy ? 2 : 0;
+      }
     }
     const X = ox + ex * ts, Y = oy + ey * ts;
-    if (e.type === 'slime') spr(SPR.slime[Math.floor(time * 3 + e.path[0][0]) % 2], X, Y, ts, 0, a);
+    if (e.type === 'slime') spr(SPR.slimeDir[look][Math.floor(time * 3 + e.path[0][0]) % 2], X, Y, ts, 0, a);
     else { spr(w.shieldUp(e, t) && !e.dead ? SPR.skelUp : SPR.skelDown, X, Y, ts, 0, a); tag(e.label, X, Y, w.shieldUp(e, t) ? '#ff6b5e' : '#d8d2e4'); }
   }
   // hero
@@ -1043,7 +1055,7 @@ function drawHud() {
   text(`${partName(state.level)} · Màn ${state.level + 1}/${LEVELS.length}: ${L.name}`, 16, 20, 17, '#ffd257', 'left', true);
   const best = progress.stars[state.level] || 0;
   for (let i = 0; i < 3; i++) spr(SPR.star[i < best ? 1 : 0], W - 92 + i * 26, 6, 24);
-  const st = { idle: 'xem trước', running: 'đang chạy', fail: 'thua', win: 'thắng', error: 'lỗi', stopped: 'đã dừng' }[run.status];
+  const st = { idle: 'xem trước', rewind: 'tua về nhịp 0', running: 'đang chạy', fail: 'thua', win: 'thắng', error: 'lỗi', stopped: 'đã dừng' }[run.status];
   text(`Nhịp ${world.t} · ${(world.t * tune.tick_ms / 1000).toFixed(2)} s · ${run.ticks} lệnh đã chạy · ${st}`, 16, 42, 15, '#a89cc0', 'left');
 }
 function drawTimeline() {
@@ -1131,13 +1143,19 @@ const scenes = {
         if (run.status === 'win') { if (state.level === LEVELS.length - 1) scene = 'results'; else loadLevel(state.level + 1); return; }
         if (run.status !== 'running') runCode();
       }
-      state.t += dt; run.animT += dt / beat(); updateCommon(dt);
-      if (run.status === 'running') {
+      state.t += dt; run.animT += dt / (run.status === 'rewind' ? tune.rewind_ms / 1000 : beat()); updateCommon(dt);
+      if (run.status === 'rewind') {
+        run.acc += dt;
+        while (run.acc >= tune.rewind_ms / 1000 && run.status === 'rewind') {
+          run.acc -= tune.rewind_ms / 1000; world.prevT = world.t; world.t += run.rewindDir; run.animT = 0;
+          if (world.t <= 0 || world.t >= world.cycle) { world.t = 0; run.status = 'running'; run.acc = 0; }
+        }
+      } else if (run.status === 'running') {
         run.acc += dt;
         while (run.acc >= beat() && run.status === 'running') { run.acc -= beat(); doTick(); }
       } else if (run.status === 'idle') { // preview: hazards keep their beat so the player can watch them
         run.acc += dt;
-        if (run.acc >= beat()) { run.acc -= beat(); world.t = (world.t + 1) % world.cycle; run.animT = 0; run.anim = 'idle'; }
+        if (run.acc >= beat()) { run.acc -= beat(); world.prevT = world.t; world.t = (world.t + 1) % world.cycle; run.animT = 0; run.anim = 'idle'; }
       }
     },
     draw() {
