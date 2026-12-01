@@ -1,0 +1,69 @@
+time	2026-12-01 15:28:33
+keep	lines	0	pinned	0
+checklist	L1	pass	evidence/figures.png	Look: dungeon pixel nhìn từ trên xuống; tường đá xám-xanh, nền gạch tối, đuốc vàng cam chập chờn; hiệp sĩ pixel thấy rõ hướng mặt; bẫy gai thò/thụt; slime xanh đi tuần; cửa ra phát sáng xanh lam. Ô code nền tối, tô màu cú pháp kiểu C++, dòng đang chạy tô vàng. Every figure drawn, no emoji, no plain circles.	pixel stone walls, brick floor, flickering torch, knight facing shown, spikes up/down, green slime, glowing blue exit; dark editor with C++ colours, running line highlighted (index.html:706)
+checklist	L2	pass	evidence/play.png	References: Lightbot (giải bằng chuỗi lệnh), CodeCombat (bố cục nhân vật + ô code) *(inferred (strong))*	side-by-side layout (maze left, code right); commands typed as a sequence
+checklist	L3	pass	evidence/play.png	View: 2D · Camera: top-down cố định, cả màn trong một khung	2D top-down fixed camera, whole level in one frame (index.html layout())
+checklist	F1	pass	index.html:292	Bộ thông dịch kiểu C++: câu lệnh `;`, `for (int i=0;i<n;i++)`, `while`, `if/else`, `!`, `&&`, `||`, biến `int`, chú thích `//`; lỗi cú pháp báo tiếng Việt kèm số dòng	parser: ; for/while/do/if-else, ! && ||, int vars, // and /* */ comments, Vietnamese errors with line numbers (play.png console shows "dòng 2")
+checklist	F2	pass	index.html:261	Hàm có sẵn: `moveForward()`, `turnLeft()`, `turnRight()`, `jump()` (vượt 2 ô qua bẫy), `attack()`, `wait(n)`, cảm biến `isWallAhead()`, `isTrapAhead()`, `isEnemyAhead()`, `atExit()` *(guessed: cảm biến là hàm có sẵn)*	moveForward turnLeft turnRight jump attack wait + isWallAhead isTrapAhead isEnemyAhead atExit (plus isShieldUp isSafeAhead getTick getTime)
+checklist	F3	pass	index.html:613	Thời gian: mỗi lệnh 1 nhịp, 1 nhịp = 400 ms thời gian thực; bẫy và quái chuyển động theo chu kỳ nhịp; đồng hồ ms hiện trên màn hình	one action = one beat, tick_ms 400 in config.js; spikes/slime/skeleton on the beat clock; HUD shows beat and seconds (play.png "Nhịp 1 · 0.40 s")
+checklist	F4	pass	evidence/play.png	Bố cục: mê cung pixel bên trái, ô code bên phải với tô màu cú pháp và tô sáng dòng đang chạy	maze left, editor right with syntax colours; current line highlighted while running, error line red
+checklist	F5	pass	index.html:619	8 màn tăng dần, chấm sao, lưu tiến độ trên máy	8 levels in config.js LEVELS, 3-star scoring, progress saved to localStorage (self-check "saved localstorage mclt-progress")
+checklist	F6	pass	evidence/play.png	Giao diện tiếng Việt	all UI text Vietnamese
+checklist	M1	pass	evidence/play.png	Màn 1: hành lang thẳng, gợi ý `moveForward();` — người chơi gõ 3 dòng, bấm Chạy, hiệp sĩ bước tới cửa.	level 1 straight corridor with moveForward(); hint prefilled
+checklist	M2	pass	index.html:522	Màn 2 có khúc quẹo → `turnRight();`.	level 2 map has a bend needing turnRight/turnLeft (config.js LEVELS[1])
+checklist	M3	broken	index.html:522	Màn 3 hành lang dài 8 ô, gợi ý vòng `for`.	level 3 is a staircase that repeats 4 commands, not a straight 8-tile corridor; for-loop hint is there
+checklist	M4	pass	index.html:636	Lần đầu bẫy gai xuất hiện, đi thẳng là chết; thêm `wait(1);` hoặc `jump();` đúng lúc thì qua — khoảnh khắc hook trả thưởng.	level 4: walking straight steps on spike A when it is up (beat 3); wait(2) or jump() passes; hand-checked, not played
+checklist	C1	pass	index.html:863	Rắc rối thật ở màn 4 (khoảng phút 3): bẫy gai theo chu kỳ, phải canh nhịp.	level 4 spike cycle 2 up / 2 down with beat table; not played to time it
+checklist	C2	pass	index.html:636	Từ màn 6 có slime đi tuần, phải `attack()` khi nó ngay trước mặt — chém trượt hay chậm một nhịp là thua.	level 6 patrolling slime; attack when in front kills it, stepping into its path kills you; hand-checked, not played
+checklist	C3	noevidence	config.js	Màn 8 kết hợp tất cả.	level 8 has pit, spike, slime and shielded skeleton; hand-checked solution in 23 beats, not played
+checklist	C4	pass	evidence/play.png	Thua: làm lại màn, code giữ nguyên, báo dòng gây lỗi.	fail keeps the code, marks the line red and names it ("Dòng 2")
+checklist	C5	pass	index.html:619	Mỗi màn chấm 3 sao theo số dòng code và số nhịp *(guessed)*.	stars: finish + statements within par + beats within par
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+saved	play	64	localstorage	mclt-progress
+digits	log	bold 18px Consolas, "Courier New", monospace	tabular	0
+digits	log	15px Consolas, "Courier New", monospace	tabular	0
+measure	step-time	play	0.023	2.000	278
+lane	play	stop	4.6	153
+uncaught	play	0
+text	play	canvas	42,11,258,26	22.5	13.39	inside	Màn 1/8: Bước đầu tiên
+text	play	canvas	42,36,363,49	19.5	7.50	inside	Nhịp 1 · 0.40 s · 1 lệnh đã chạy · thua
+text	play	canvas	52,532,78,545	19.5	13.39	inside	Mẹo
+text	play	canvas	52,560,338,575	19.5	11.74	inside	Mỗi lệnh hành động tốn đúng 1 nhịp.
+text	play	canvas	52,588,470,601	19.5	11.74	inside	Code càng ít lệnh, càng ít nhịp thì càng nhiều sao.
+text	play	canvas	117,579,573,605	33.0	7.81	inside	Hết code mà hiệp sĩ chưa tới cửa
+text	play	canvas	205,625,484,639	19.5	13.41	inside	Dòng 2. Sửa code rồi bấm Chạy lại.
+text	play	html	706,16,739,36	18.0	14.70	inside	Màn:
+text	play	html	758,16,766,36	21.0	12.45	inside	1
+text	play	html	798,16,806,36	21.0	3.27	inside	2
+text	play	html	838,16,846,36	21.0	3.27	inside	3
+text	play	html	878,16,886,36	21.0	3.27	inside	4
+text	play	html	918,16,926,36	21.0	3.27	inside	5
+text	play	html	958,16,966,36	21.0	3.27	inside	6
+text	play	html	998,16,1006,36	21.0	3.27	inside	7
+text	play	html	1038,16,1046,36	21.0	3.27	inside	8
+text	play	html	1065,17,1123,36	21.0	5.30	inside	Sao: 0/24
+text	play	html	706,50,903,76	21.0	13.18	inside	Màn 1 · Bước đầu tiên
+text	play	html	706,80,1267,100	21.0	14.70	inside	Đưa hiệp sĩ tới cánh cửa sáng xanh. Mỗi lệnh moveForward(); 
+text	play	html	706,105,740,125	21.0	14.70	inside	Mới:
+text	play	html	745,107,860,125	21.0	10.46	inside	moveForward();
+text	play	html	734,153,742,171	19.5	5.16	inside	1
+text	play	html	734,175,742,193	19.5	6.84	inside	2
+text	play	html	734,197,742,215	19.5	5.16	inside	3
+text	play	html	758,153,981,171	19.5	4.80	inside	// Đưa hiệp sĩ tới cửa xanh
+text	play	html	758,175,849,193	19.5	8.86	inside	moveForward
+text	play	html	849,175,874,193	19.5	8.65	inside	();
+text	play	html	737,573,772,593	21.0	5.55	inside	Chạy
+text	play	html	823,573,859,593	21.0	12.45	inside	Dừng
+text	play	html	893,573,940,593	21.0	12.45	inside	Làm lại
+text	play	html	974,573,1038,593	21.0	12.45	inside	Tốc độ x1
+text	play	html	1072,573,1139,593	21.0	12.45	inside	Bảng lệnh
+text	play	html	716,616,1063,633	18.0	7.62	inside	Màn 1: Bước đầu tiên. Viết code rồi bấm Chạy.
+text	play	html	716,636,878,653	18.0	7.62	inside	Đang chạy... (1 lệnh)
+text	play	html	716,656,1140,673	18.0	7.74	inside	Thua ở nhịp 1, dòng 2: Hết code mà hiệp sĩ chưa tới cửa
+text	play	html	706,691,1212,710	18.0	5.30	inside	Ctrl+Enter: chạy · ngoài khung code: Enter chạy, R làm lại, 
+screen	play	drawn
+shot	play	prototypes/me-cung-lap-trinh/evidence/play.png
+responds	changed	64
+overlap	play	Code càng ít lệnh, càng ít nhịp thì càng nhiều sao.	Hết code mà hiệp sĩ chưa tới cửa

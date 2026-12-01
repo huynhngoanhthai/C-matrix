@@ -1,0 +1,6 @@
+dungeon pixel	16x16 pixel-art tiles and figures drawn in code, scaled whole-number, stone walls, brick floor, torches	evidence/play.png
+bên tai là hiện thị nhân vật	maze and knight drawn on the canvas in the left pane	evidence/play.png
+bên phải là edit để code lệnh	code editor with C++ syntax colours and line numbers in the right pane	evidence/play.png
+app trên máy tính	miss: later (brief Your systems); this build is a local folder opened by double-clicking index.html, no network
+C++	typed C++ subset (for, while, do, if/else, int, main) interpreted line by line	evidence/play.png
+tiếng việt	all UI, errors and level text in Vietnamese	evidence/play.png

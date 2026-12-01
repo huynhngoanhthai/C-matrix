@@ -1,0 +1,18 @@
+L1	pass	evidence/figures.png	pixel stone walls, brick floor, flickering torch, knight facing shown, spikes up/down, green slime, glowing blue exit; dark editor with C++ colours, running line highlighted (index.html:706)
+L2	pass	evidence/play.png	side-by-side layout (maze left, code right); commands typed as a sequence
+L3	pass	evidence/play.png	2D top-down fixed camera, whole level in one frame (index.html layout())
+F1	pass	index.html:292	parser: ; for/while/do/if-else, ! && ||, int vars, // and /* */ comments, Vietnamese errors with line numbers (play.png console shows "dòng 2")
+F2	pass	index.html:261	moveForward turnLeft turnRight jump attack wait + isWallAhead isTrapAhead isEnemyAhead atExit (plus isShieldUp isSafeAhead getTick getTime)
+F3	pass	index.html:613	one action = one beat, tick_ms 400 in config.js; spikes/slime/skeleton on the beat clock; HUD shows beat and seconds (play.png "Nhịp 1 · 0.40 s")
+F4	pass	evidence/play.png	maze left, editor right with syntax colours; current line highlighted while running, error line red
+F5	pass	index.html:619	8 levels in config.js LEVELS, 3-star scoring, progress saved to localStorage (self-check "saved localstorage mclt-progress")
+F6	pass	evidence/play.png	all UI text Vietnamese
+M1	pass	evidence/play.png	level 1 straight corridor with moveForward(); hint prefilled
+M2	pass	index.html:522	level 2 map has a bend needing turnRight/turnLeft (config.js LEVELS[1])
+M3	broken	index.html:522	level 3 is a staircase that repeats 4 commands, not a straight 8-tile corridor; for-loop hint is there
+M4	pass	index.html:636	level 4: walking straight steps on spike A when it is up (beat 3); wait(2) or jump() passes; hand-checked, not played
+C1	pass	index.html:863	level 4 spike cycle 2 up / 2 down with beat table; not played to time it
+C2	pass	index.html:636	level 6 patrolling slime; attack when in front kills it, stepping into its path kills you; hand-checked, not played
+C3	pass	config.js:58level 8 has pit, spike, slime and shielded skeleton; hand-checked solution in 23 beats, not played
+C4	pass	evidence/play.png	fail keeps the code, marks the line red and names it ("Dòng 2")
+C5	pass	index.html:619	stars: finish + statements within par + beats within par

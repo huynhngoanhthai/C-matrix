@@ -1,0 +1,1 @@
+Nearest game: Lightbot; this one differs in typed C++ text instead of command tiles, and hazards (spikes, patrolling slimes, a shield-raising skeleton) that run on a shared beat clock, so the puzzle is timing wait()/jump()/attack() to the beat, read from an on-screen beat table and sensor functions.

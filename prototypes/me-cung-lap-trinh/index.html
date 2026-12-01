@@ -1,0 +1,1018 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Viết code canh nhịp để vượt bẫy và đánh quái có vui hơn giải đố đi đường thông thường không? -->
+<!-- Date: 2026-12-01 -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mê Cung Lập Trình</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; color: #e6e0f0;
+    font-family: "Segoe UI", Tahoma, sans-serif; }
+  body { font-variant-numeric: tabular-nums; display: flex; }
+  #left { flex: 1 1 54%; min-width: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+  #side { flex: 0 0 46%; max-width: 680px; box-sizing: border-box; height: 100%; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px; background: #120f19; border-left: 3px solid #2a2338; }
+  #side.dim { opacity: .45; pointer-events: none; }
+  #lvls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 15px; }
+  #lvls button { width: 34px; padding: 4px 0; }
+  #lvls button.done { background: #24432c; border-color: #4f9a5e; }
+  #lvls button.cur { outline: 2px solid #ffd257; }
+  #info h2 { margin: 0 0 4px; font-size: 19px; color: #ffd257; }
+  #info p { margin: 0 0 4px; font-size: 15px; line-height: 1.4; }
+  #info .learn code { background: #2a2338; padding: 1px 5px; margin-right: 4px; color: #8fe3ff; }
+  #editor { flex: 1 1 auto; min-height: 160px; position: relative; display: flex; background: #17131f;
+    border: 2px solid #2d2640; }
+  #gutter { width: 40px; overflow: hidden; background: #110e17; color: #8a80a0; text-align: right;
+    font: 15px/22px Consolas, "Courier New", monospace; padding-top: 10px; box-sizing: border-box; }
+  #gutter div { padding-right: 6px; height: 22px; }
+  #gutter div.cur { color: #ffd257; } #gutter div.err { color: #ff6b5e; }
+  #wrap { position: relative; flex: 1; min-width: 0; }
+  #hl, #code { position: absolute; inset: 0; margin: 0; padding: 10px; box-sizing: border-box; border: 0;
+    font: 15px/22px Consolas, "Courier New", monospace; white-space: pre; overflow: auto; tab-size: 4; }
+  #hl { pointer-events: none; color: #d8d2e4; overflow: hidden; }
+  #code { background: transparent; color: transparent; caret-color: #fff; resize: none; outline: none; }
+  #code::selection { background: #3d5a99; }
+  #hl .ln { height: 22px; } #hl .ln.cur { background: #5a4a12; } #hl .ln.err { background: #5c1d1d; }
+  .kw { color: #ff8fd0; } .fn { color: #8fe3ff; } .num { color: #ffb86b; } .cm { color: #6f8a6a; font-style: italic; } .pp { color: #b39ddb; }
+  #btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { font: 15px "Segoe UI", Tahoma, sans-serif; color: #f2ecff; background: #2d2640; border: 2px solid #4a3f66;
+    padding: 6px 12px; cursor: pointer; }
+  button:hover { background: #3b3254; } button:disabled { opacity: .4; cursor: default; }
+  #run { background: #2f6b3a; border-color: #58b06a; font-weight: bold; }
+  #run::before { content: ""; display: inline-block; border-left: 10px solid #fff; border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent; margin-right: 7px; vertical-align: -1px; }
+  #stop::before { content: ""; display: inline-block; width: 10px; height: 10px; background: #fff; margin-right: 7px; }
+  #console { height: 74px; overflow: auto; background: #0d0b12; border: 2px solid #2d2640; padding: 6px 8px;
+    font: 14px/20px Consolas, "Courier New", monospace; box-sizing: border-box; }
+  #console .ok { color: #7ee08a; } #console .bad { color: #ff7b6e; } #console .note { color: #a89cc0; }
+  #ref { font-size: 14px; max-height: 150px; overflow: auto; background: #0d0b12; border: 2px solid #2d2640; padding: 6px 8px; display: none; }
+  #ref.open { display: block; }
+  #ref code { color: #8fe3ff; } #ref div { margin: 2px 0; }
+  .hint { font-size: 14px; color: #8d82a6; }
+</style>
+</head>
+<body>
+<div id="left"><canvas id="game"></canvas></div>
+<div id="side" class="dim">
+  <div id="lvls"><span>Màn:</span></div>
+  <div id="info"></div>
+  <div id="editor"><div id="gutter"></div><div id="wrap"><pre id="hl"></pre><textarea id="code" spellcheck="false" wrap="off" autocomplete="off" aria-label="Khung viết code C++"></textarea></div></div>
+  <div id="btns">
+    <button id="run" title="Ctrl+Enter">Chạy</button>
+    <button id="stop">Dừng</button>
+    <button id="reset" title="R">Làm lại</button>
+    <button id="speed">Tốc độ x1</button>
+    <button id="help">Bảng lệnh</button>
+  </div>
+  <div id="ref"></div>
+  <div id="console"></div>
+  <div class="hint">Ctrl+Enter: chạy · ngoài khung code: Enter chạy, R làm lại, P tạm dừng, M tắt tiếng</div>
+</div>
+<script src="config.js"></script>
+<script>
+'use strict';
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 640, H = 720;         // logical size of the left (game) pane
+const PIXEL = false;
+const FONT = 'Consolas, "Courier New", monospace';
+const TITLE = 'Mê Cung Lập Trình';
+const CONTROLS = ['Không bấm phím để đi: viết code C++ ở khung bên phải',
+  'Ctrl+Enter hoặc nút Chạy: chạy code', 'Ngoài khung code: Enter chạy · R làm lại · P tạm dừng · M tắt tiếng'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap';
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = [];
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const leftPane = document.getElementById('left');
+function fit() { // fills the left pane at any size and pixel ratio
+  const k = Math.min(leftPane.clientWidth / W, leftPane.clientHeight / H);
+  const r = k * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * k) + 'px'; canvas.style.height = Math.round(H * k) + 'px';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = false;
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center', bold = false) {
+  ctx.fillStyle = c; ctx.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+
+// ---- Input: game keys only when the code box does not have focus --------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code);
+const inField = e => e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
+addEventListener('keydown', e => {
+  startAudio();
+  if (inField(e)) {
+    if (e.code === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCode(); }
+    return;
+  }
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Enter') e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => down.clear());
+canvas.addEventListener('pointerdown', () => { if (scene === 'title' || scene === 'results' || (scene === 'play' && run.status === 'win')) hit.add('Enter'); });
+
+// ---- Audio --------------------------------------------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3, delay = 0, slide = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  move: () => tone(180, 0.06, 'square', 0.12),
+  turn: () => tone(300, 0.05, 'triangle', 0.12),
+  jump: () => tone(220, 0.2, 'square', 0.15, 0, 520),
+  swing: () => tone(140, 0.09, 'sawtooth', 0.15, 0, 70),
+  kill: () => { tone(520, 0.08, 'square', 0.18); tone(780, 0.12, 'square', 0.15, 0.07); },
+  die: () => tone(300, 0.5, 'sawtooth', 0.2, 0, 60),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'square', 0.15, i * 0.1)),
+  err: () => tone(110, 0.2, 'square', 0.15),
+};
+
+// ---- Pixel sprites: drawn in code at 16x16, outlined automatically ------------------------
+const PAL = {
+  k: '#0d0b14', g: '#2b3142', G: '#3c4560', h: '#5c6888', f: '#1d1824', F: '#2a2233', l: '#3a3047',
+  y: '#ffe27a', o: '#ff8a2b', r: '#d8402f', s: '#d3d8e2', S: '#8a93a6', w: '#ffffff', b: '#2f63c4',
+  B: '#7fdcff', n: '#6b4226', N: '#a8693c', e: '#5ad46a', E: '#2b8f45', L: '#c4f7aa', u: '#ece5cc',
+  U: '#a89f84', c: '#b8323a', C: '#7d1f2a', p: '#f0c39a', x: '#000000',
+};
+function sprite(draw, outline = true) {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d');
+  draw((x, y, w, h, col) => { g.fillStyle = PAL[col] || col; g.fillRect(x, y, w, h); });
+  if (outline) {
+    const d = g.getImageData(0, 0, 16, 16), a = i => d.data[i * 4 + 3] > 0, add = [];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (a(y * 16 + x)) continue;
+      if ((x > 0 && a(y * 16 + x - 1)) || (x < 15 && a(y * 16 + x + 1)) || (y > 0 && a((y - 1) * 16 + x)) || (y < 15 && a((y + 1) * 16 + x))) add.push([x, y]);
+    }
+    g.fillStyle = PAL.k; add.forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+  }
+  return c;
+}
+const SPR = {};
+function floorTile(p, v) {
+  p(0, 0, 16, 16, 'F');
+  p(0, 0, 16, 1, 'f'); p(0, 8, 16, 1, 'f'); p(v ? 5 : 0, 1, 1, 7, 'f'); p(v ? 12 : 8, 9, 1, 7, 'f');
+  p(v ? 2 : 10, 3, 2, 1, 'l'); p(v ? 9 : 3, 12, 1, 1, 'l'); p(v ? 14 : 13, 5, 1, 1, 'l');
+}
+function buildSprites() {
+  SPR.floor = [0, 1].map(v => sprite(p => floorTile(p, v), false));
+  SPR.wall = sprite(p => {
+    p(0, 0, 16, 16, 'g'); p(0, 0, 16, 2, 'h');
+    for (let r = 0; r < 3; r++) { const y = 3 + r * 4, o = r % 2 ? 4 : 0;
+      for (let x = -8 + o; x < 16; x += 8) p(x + 1, y, 6, 3, 'G'); }
+    p(0, 15, 16, 1, 'k');
+  }, false);
+  SPR.torch = [0, 1].map(fr => sprite(p => {
+    p(7, 9, 2, 5, 'n'); p(6, 8, 4, 2, 'N');
+    if (fr) { p(6, 3, 4, 5, 'o'); p(7, 2, 2, 2, 'o'); p(7, 4, 2, 4, 'y'); }
+    else { p(6, 4, 4, 4, 'o'); p(8, 2, 2, 3, 'o'); p(7, 5, 2, 3, 'y'); }
+  }));
+  SPR.pit = sprite(p => {
+    floorTile(p, 0);
+    p(2, 2, 12, 12, 'k'); p(1, 4, 1, 8, 'k'); p(14, 3, 1, 9, 'k'); p(4, 1, 8, 1, 'k'); p(3, 14, 9, 1, 'k');
+    p(3, 3, 10, 2, '#15111c'); p(2, 4, 1, 3, '#15111c');
+  }, false);
+  const spikeAt = (p, cx, cy, up) => {
+    if (up) { p(cx, cy - 4, 1, 1, 'w'); p(cx - 1, cy - 3, 3, 2, 's'); p(cx - 1, cy - 1, 3, 2, 'S'); p(cx - 2, cy + 1, 5, 2, 'S'); p(cx, cy - 3, 1, 3, 'w'); }
+    else { p(cx - 1, cy, 3, 2, 'k'); p(cx - 1, cy, 3, 1, 'S'); }
+  };
+  SPR.spikeUp = sprite(p => [[4, 5], [11, 5], [4, 12], [11, 12]].forEach(([x, y]) => spikeAt(p, x, y, true)));
+  SPR.spikeDown = sprite(p => [[4, 5], [11, 5], [4, 12], [11, 12]].forEach(([x, y]) => spikeAt(p, x, y, false)), false);
+  SPR.exit = sprite(p => {
+    p(3, 2, 10, 12, 'b'); p(2, 4, 12, 8, 'b'); p(5, 4, 6, 8, 'B'); p(4, 6, 8, 4, 'B'); p(6, 6, 4, 4, 'w');
+  });
+  const hero = (p, atk) => { // top-down knight facing up
+    p(3, 9, 10, 6, 'c'); p(4, 14, 8, 1, 'C');           // cape
+    p(4, 6, 8, 6, 'S'); p(5, 7, 6, 4, 's');             // armour
+    p(2, 7, 3, 3, 'S'); p(11, 7, 3, 3, 'S');            // pauldrons
+    p(5, 3, 6, 5, 's'); p(6, 4, 2, 1, 'w'); p(5, 7, 6, 1, 'S'); // helmet
+    p(7, 1, 2, 3, 'r');                                   // plume
+    p(0, 8, 3, 5, 'b'); p(1, 10, 1, 1, 'y');            // shield
+    const top = atk ? 0 : 2;                              // sword thrust forward on attack
+    p(13, top, 1, 8 - top, 'w'); p(12, 8, 3, 1, 'N'); p(13, 9, 1, 2, 'n');
+  };
+  SPR.hero = sprite(p => hero(p, false));
+  SPR.heroAtk = sprite(p => hero(p, true));
+  SPR.slime = [0, 1].map(fr => sprite(p => {
+    if (fr) { p(2, 7, 12, 7, 'e'); p(4, 6, 8, 1, 'e'); p(2, 12, 12, 2, 'E'); p(4, 8, 2, 2, 'L');
+      p(6, 9, 1, 2, 'k'); p(9, 9, 1, 2, 'k'); p(6, 9, 1, 1, 'w'); p(9, 9, 1, 1, 'w'); }
+    else { p(3, 5, 10, 9, 'e'); p(5, 3, 6, 2, 'e'); p(4, 4, 8, 1, 'e'); p(3, 12, 10, 2, 'E'); p(5, 6, 2, 2, 'L');
+      p(6, 8, 1, 2, 'k'); p(9, 8, 1, 2, 'k'); p(6, 8, 1, 1, 'w'); p(9, 8, 1, 1, 'w'); p(7, 11, 2, 1, 'E'); }
+  }));
+  const skel = (p, shield) => {
+    p(5, 1, 6, 5, 'u'); p(6, 6, 4, 1, 'U'); p(6, 3, 1, 2, 'k'); p(9, 3, 1, 2, 'k'); p(7, 6, 1, 1, 'k'); // skull
+    p(7, 7, 2, 7, 'U'); for (let y = 8; y < 13; y += 2) p(5, y, 6, 1, 'u');                         // ribs
+    p(5, 13, 2, 3, 'u'); p(9, 13, 2, 3, 'u');                                                       // legs
+    p(12, 2, 1, 9, 'S'); p(11, 10, 3, 1, 'n');                                                      // rusty sword
+    if (shield) { p(1, 5, 7, 8, 'n'); p(2, 6, 5, 6, 'N'); p(1, 5, 7, 1, 'S'); p(1, 12, 7, 1, 'S'); p(4, 8, 1, 2, 'S'); }
+    else { p(0, 11, 3, 5, 'n'); p(0, 11, 3, 1, 'S'); p(3, 8, 2, 1, 'u'); }
+  };
+  SPR.skelUp = sprite(p => skel(p, true));
+  SPR.skelDown = sprite(p => skel(p, false));
+  SPR.star = [0, 1].map(on => sprite(p => {
+    const c = on ? 'y' : 'l';
+    p(7, 1, 2, 3, c); p(5, 4, 6, 2, c); p(1, 5, 14, 2, c); p(3, 7, 10, 2, c); p(4, 9, 8, 2, c);
+    p(3, 11, 3, 3, c); p(10, 11, 3, 3, c); p(2, 14, 2, 1, c); p(12, 14, 2, 1, c); if (on) p(7, 4, 2, 2, 'w');
+  }));
+}
+buildSprites();
+function spr(s, x, y, size, rot = 0, alpha = 1) {
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alpha;
+  ctx.translate(x + size / 2, y + size / 2); if (rot) ctx.rotate(rot);
+  ctx.drawImage(s, -size / 2, -size / 2, size, size); ctx.restore();
+}
+
+// ---- The C++ subset: lexer, parser, generator interpreter ----------------------------------
+const ACTIONS = ['moveForward', 'turnLeft', 'turnRight', 'jump', 'attack', 'wait'];
+const SENSORS = ['isWallAhead', 'isTrapAhead', 'isEnemyAhead', 'isShieldUp', 'isSafeAhead', 'atExit', 'getTick', 'getTime'];
+const BUILTINS = ACTIONS.concat(SENSORS);
+const TYPES = ['int', 'bool', 'auto', 'long', 'short', 'unsigned'];
+const err = (msg, line) => ({ ccErr: true, msg, line });
+
+function lex(src) {
+  const toks = []; let i = 0, line = 1;
+  const isD = ch => ch >= '0' && ch <= '9', isA = ch => /[A-Za-z_]/.test(ch), isW = ch => isA(ch) || isD(ch);
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '\n') { line++; i++; continue; }
+    if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
+    if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') {
+      i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) { if (src[i] === '\n') line++; i++; }
+      i += 2; continue;
+    }
+    if (c === '#') { while (i < src.length && src[i] !== '\n') i++; continue; } // #include ...
+    if (isD(c)) { let j = i; while (j < src.length && isD(src[j])) j++; toks.push({ t: 'num', v: +src.slice(i, j), line }); i = j; continue; }
+    if (isA(c)) { let j = i; while (j < src.length && isW(src[j])) j++; toks.push({ t: 'id', v: src.slice(i, j), line }); i = j; continue; }
+    const two = src.substr(i, 2);
+    if (['==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '::'].includes(two)) { toks.push({ t: 'op', v: two, line }); i += 2; continue; }
+    if ('(){};,<>=+-*/%!'.includes(c)) { toks.push({ t: 'op', v: c, line }); i++; continue; }
+    if (c === '"' || c === "'") throw err('Game này không dùng chuỗi ký tự (dấu nháy)', line);
+    throw err(`Ký tự lạ '${c}'`, line);
+  }
+  toks.push({ t: 'eof', v: '<hết code>', line });
+  return toks;
+}
+
+function parse(src) {
+  const toks = lex(src); let p = 0, loops = 0, stmts = 0;
+  const peek = (o = 0) => toks[p + o];
+  const is = v => toks[p].t !== 'num' && toks[p].v === v;
+  const next = () => toks[p++];
+  const lineBefore = () => (p > 0 ? toks[p - 1].line : toks[p].line);
+  const expect = (v, ctxt) => {
+    if (!is(v)) throw err(`Thiếu '${v}'${ctxt ? ' ' + ctxt : ''}`, v === ';' || v === ')' ? lineBefore() : toks[p].line);
+    return next();
+  };
+  function stmt() {
+    const t = peek(), line = t.line;
+    if (is(';')) { next(); return { k: 'nop' }; }
+    if (is('{')) return block();
+    if (is('using')) { while (!is(';') && peek().t !== 'eof') next(); expect(';'); return { k: 'nop' }; }
+    if ((is('void') || TYPES.includes(t.v)) && peek(1).t === 'id' && peek(2).v === '(') {
+      const name = peek(1).v;
+      if (name !== 'main') throw err(`Game này chỉ dùng các hàm có sẵn, không tự viết hàm '${name}'`, line);
+      next(); next(); next(); if (is('void')) next(); expect(')', 'sau main(');
+      if (!is('{')) throw err("Thiếu '{' mở thân hàm main", toks[p].line);
+      return { k: 'main', body: block(), line };
+    }
+    if (TYPES.includes(t.v)) { const d = decl(); expect(';', 'cuối dòng'); stmts++; return d; }
+    if (is('if')) {
+      next(); expect('(', 'sau if'); const c = expr(); expect(')', 'đóng điều kiện if'); stmts++;
+      const th = stmt(); let el = null; if (is('else')) { next(); el = stmt(); }
+      return { k: 'if', c, th, el, line };
+    }
+    if (is('while')) {
+      next(); expect('(', 'sau while'); const c = expr(); expect(')', 'đóng điều kiện while'); stmts++;
+      loops++; const body = stmt(); loops--; return { k: 'while', c, body, line };
+    }
+    if (is('do')) {
+      next(); stmts++; loops++; const body = stmt(); loops--;
+      if (!is('while')) throw err("Thiếu 'while' sau khối do", toks[p].line); next();
+      expect('(', 'sau while'); const c = expr(); expect(')'); expect(';', 'sau do-while');
+      return { k: 'do', c, body, line };
+    }
+    if (is('for')) {
+      next(); expect('(', 'sau for'); stmts++;
+      let init = null; if (!is(';')) init = TYPES.includes(peek().v) ? decl() : { k: 'expr', e: expr(), line };
+      expect(';', 'trong for(...)');
+      const c = is(';') ? null : expr(); expect(';', 'trong for(...)');
+      const upd = is(')') ? null : expr(); expect(')', 'đóng for(...)');
+      loops++; const body = stmt(); loops--;
+      return { k: 'for', init, c, upd, body, line };
+    }
+    if (is('break') || is('continue')) {
+      const k = next().v; if (!loops) throw err(`'${k}' chỉ dùng trong vòng lặp`, line);
+      expect(';'); stmts++; return { k, line };
+    }
+    if (is('return')) { next(); if (!is(';')) expr(); expect(';', 'sau return'); return { k: 'return', line }; }
+    if (is('else')) throw err("'else' không đi sau 'if' nào", line);
+    if (t.t === 'eof') throw err('Code kết thúc bất ngờ', line);
+    const e = expr(); expect(';', 'cuối lệnh'); stmts++;
+    return { k: 'expr', e, line };
+  }
+  function block() {
+    const line = expect('{').line, body = [];
+    while (!is('}')) { if (peek().t === 'eof') throw err("Thiếu '}' đóng khối", line); body.push(stmt()); }
+    next(); return { k: 'block', body, line };
+  }
+  function decl() {
+    const line = next().line, vars = [];
+    do {
+      if (vars.length) next();
+      const id = next(); if (id.t !== 'id') throw err('Thiếu tên biến', line);
+      let init = null; if (is('=')) { next(); init = assign(); }
+      vars.push({ name: id.v, init });
+    } while (is(','));
+    return { k: 'decl', vars, line };
+  }
+  const expr = () => assign();
+  function assign() {
+    const l = or();
+    if (['=', '+=', '-=', '*=', '/=', '%='].includes(peek().v) && peek().t === 'op') {
+      const op = next().v; if (l.k !== 'var') throw err('Chỉ gán được vào biến', l.line);
+      return { k: 'assign', op, name: l.name, e: assign(), line: l.line };
+    }
+    return l;
+  }
+  const binLevel = (ops, nextFn) => () => {
+    let l = nextFn();
+    while (peek().t === 'op' && ops.includes(peek().v)) { const t = next(); l = { k: 'bin', op: t.v, a: l, b: nextFn(), line: t.line }; }
+    return l;
+  };
+  function unary() {
+    if (peek().t === 'op' && ['!', '-', '+'].includes(peek().v)) { const t = next(); return { k: 'un', op: t.v, a: unary(), line: t.line }; }
+    if (peek().t === 'op' && ['++', '--'].includes(peek().v)) {
+      const t = next(), v = unary(); if (v.k !== 'var') throw err(`'${t.v}' chỉ dùng với biến`, t.line);
+      return { k: 'inc', op: t.v, pre: true, name: v.name, line: t.line };
+    }
+    return postfix();
+  }
+  function postfix() {
+    const e = primary();
+    if (peek().t === 'op' && ['++', '--'].includes(peek().v)) {
+      const t = next(); if (e.k !== 'var') throw err(`'${t.v}' chỉ dùng với biến`, t.line);
+      return { k: 'inc', op: t.v, pre: false, name: e.name, line: t.line };
+    }
+    return e;
+  }
+  function primary() {
+    const t = next();
+    if (t.t === 'num') return { k: 'num', v: t.v, line: t.line };
+    if (t.t === 'op' && t.v === '(') { const e = expr(); expect(')'); return e; }
+    if (t.t === 'id') {
+      if (t.v === 'true' || t.v === 'false') return { k: 'num', v: t.v === 'true' ? 1 : 0, line: t.line };
+      let name = t.v;
+      if (name === 'std' && is('::')) { next(); name = next().v; }
+      if (is('(')) {
+        next(); const args = [];
+        if (!is(')')) { do { if (args.length) next(); args.push(expr()); } while (is(',')); }
+        expect(')', `đóng lời gọi ${name}(`);
+        if (!BUILTINS.includes(name)) throw err(`Không có hàm '${name}'. Chỉ dùng các hàm có sẵn (xem Bảng lệnh)`, t.line);
+        const want = name === 'wait' ? 1 : 0;
+        if (args.length !== want) throw err(want ? 'wait(n) cần đúng 1 số: wait(2);' : `${name}() không nhận tham số`, t.line);
+        return { k: 'call', name, args, line: t.line };
+      }
+      if (BUILTINS.includes(name)) throw err(`Thiếu '()' sau ${name}: viết ${name}${name === 'wait' ? '(1)' : '()'}`, t.line);
+      return { k: 'var', name, line: t.line };
+    }
+    throw err(t.t === 'eof' ? 'Code kết thúc giữa chừng' : `Không hiểu '${t.v}' ở đây`, t.line);
+  }
+  const mul = binLevel(['*', '/', '%'], unary), add = binLevel(['+', '-'], mul);
+  const rel = binLevel(['<', '>', '<=', '>='], add), eq = binLevel(['==', '!='], rel);
+  const and = binLevel(['&&'], eq), or = binLevel(['||'], and);
+  const body = [];
+  while (peek().t !== 'eof') body.push(stmt());
+  if (!body.some(s => s.k !== 'nop')) throw err('Chưa có lệnh nào. Thử moveForward();', 1);
+  return { prog: { k: 'block', body, line: 1 }, stmts };
+}
+
+// Runs the program as a generator: every action yields one beat; sensors answer at once.
+const BREAK = { b: 1 }, CONT = { c: 1 }, RET = { r: 1 };
+function interpreter(prog, world) {
+  let ops = 0;
+  const scopes = [new Map()];
+  const tick = line => { if (++ops > tune.max_ops) throw err('Code chạy mãi mà nhân vật không làm gì: có vòng lặp vô hạn?', line); };
+  const find = (name, line) => {
+    for (let i = scopes.length - 1; i >= 0; i--) if (scopes[i].has(name)) return scopes[i];
+    throw err(`Biến '${name}' chưa được khai báo`, line);
+  };
+  function* ev(n) {
+    tick(n.line);
+    switch (n.k) {
+      case 'num': return n.v;
+      case 'var': return find(n.name, n.line).get(n.name);
+      case 'un': { const v = yield* ev(n.a); return n.op === '!' ? (v ? 0 : 1) : n.op === '-' ? -v : v; }
+      case 'bin': {
+        if (n.op === '&&') return (yield* ev(n.a)) ? ((yield* ev(n.b)) ? 1 : 0) : 0;
+        if (n.op === '||') return (yield* ev(n.a)) ? 1 : ((yield* ev(n.b)) ? 1 : 0);
+        const a = yield* ev(n.a), b = yield* ev(n.b);
+        switch (n.op) {
+          case '+': return a + b; case '-': return a - b; case '*': return a * b;
+          case '/': if (!b) throw err('Chia cho 0', n.line); return Math.trunc(a / b);
+          case '%': if (!b) throw err('Chia lấy dư cho 0', n.line); return a % b;
+          case '<': return +(a < b); case '>': return +(a > b); case '<=': return +(a <= b); case '>=': return +(a >= b);
+          case '==': return +(a === b); case '!=': return +(a !== b);
+        }
+        return 0;
+      }
+      case 'assign': {
+        const s = find(n.name, n.line), v = yield* ev(n.e), o = s.get(n.name);
+        const r = { '=': v, '+=': o + v, '-=': o - v, '*=': o * v, '/=': v ? Math.trunc(o / v) : NaN, '%=': v ? o % v : NaN }[n.op];
+        if (Number.isNaN(r)) throw err('Chia cho 0', n.line);
+        s.set(n.name, r); return r;
+      }
+      case 'inc': {
+        const s = find(n.name, n.line), o = s.get(n.name), v = n.op === '++' ? o + 1 : o - 1;
+        s.set(n.name, v); return n.pre ? v : o;
+      }
+      case 'call': {
+        if (SENSORS.includes(n.name)) return world.sense(n.name);
+        if (n.name === 'wait') {
+          const k = yield* ev(n.args[0]);
+          if (k < 0 || k > tune.wait_max) throw err(`wait(n) nhận n từ 0 tới ${tune.wait_max}`, n.line);
+          for (let i = 0; i < k; i++) { ops = 0; yield { kind: 'wait', line: n.line }; }
+          return 0;
+        }
+        ops = 0; yield { kind: n.name, line: n.line }; return 0;
+      }
+    }
+    return 0;
+  }
+  function* loopBody(body) {
+    try { yield* ex(body); } catch (e) { if (e === BREAK) return 'break'; if (e === CONT) return 'cont'; throw e; }
+    return '';
+  }
+  function* ex(s) {
+    tick(s.line);
+    switch (s.k) {
+      case 'nop': return;
+      case 'block': scopes.push(new Map()); try { for (const c of s.body) yield* ex(c); } finally { scopes.pop(); } return;
+      case 'main': try { yield* ex(s.body); } catch (e) { if (e !== RET) throw e; throw RET; } return;
+      case 'expr': yield* ev(s.e); return;
+      case 'decl':
+        for (const v of s.vars) {
+          if (scopes[scopes.length - 1].has(v.name)) throw err(`Biến '${v.name}' đã khai báo rồi`, s.line);
+          scopes[scopes.length - 1].set(v.name, v.init ? yield* ev(v.init) : 0);
+        }
+        return;
+      case 'if': if (yield* ev(s.c)) yield* ex(s.th); else if (s.el) yield* ex(s.el); return;
+      case 'while': while (yield* ev(s.c)) { if ((yield* loopBody(s.body)) === 'break') break; } return;
+      case 'do': do { if ((yield* loopBody(s.body)) === 'break') break; } while (yield* ev(s.c)); return;
+      case 'for':
+        scopes.push(new Map());
+        try {
+          if (s.init) yield* ex(s.init);
+          while (!s.c || (yield* ev(s.c))) {
+            if ((yield* loopBody(s.body)) === 'break') break;
+            if (s.upd) yield* ev(s.upd);
+          }
+        } finally { scopes.pop(); }
+        return;
+      case 'break': throw BREAK;
+      case 'continue': throw CONT;
+      case 'return': throw RET;
+    }
+  }
+  return (function* () { try { yield* ex(prog); } catch (e) { if (e !== RET) throw e; } })();
+}
+
+// ---- The world: maze, beat clock, hazards ----------------------------------------------------
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+const gcd = (a, b) => (b ? gcd(b, a % b) : a), lcm = (a, b) => a / gcd(a, b) * b;
+function pingPong(path, t) {
+  if (path.length < 2) return path[0];
+  const L = path.length, cyc = 2 * L - 2; let i = t % cyc; if (i >= L) i = cyc - i; return path[i];
+}
+function makeWorld(li) {
+  const L = LEVELS[li], grid = L.map.map(r => r.split(''));
+  const w = { li, L, grid, rows: grid.length, cols: Math.max(...L.map.map(r => r.length)), t: 0, spikes: [], hazards: [] };
+  let letter = 0;
+  grid.forEach((row, y) => row.forEach((ch, x) => {
+    if (ch === 'S') { w.hero = { x, y, dir: L.dir, px: x, py: y, pdir: L.dir, dead: null }; }
+    if (ch === 'E') w.exit = { x, y };
+    if (ch === '^' || (ch >= '1' && ch <= '3')) {
+      const s = { x, y, off: ch === '^' ? 0 : +ch, label: String.fromCharCode(65 + letter++) };
+      w.spikes.push(s); w.hazards.push({ kind: 'spike', ref: s });
+    }
+  }));
+  w.enemies = (L.enemies || []).map(e => ({ ...e, dead: false, deadT: 0 }));
+  w.enemies.filter(e => e.type === 'skel').forEach(e => { e.label = String.fromCharCode(65 + letter++); w.hazards.push({ kind: 'skel', ref: e }); });
+  let cyc = 1;
+  if (w.spikes.length) cyc = lcm(cyc, L.spike.period);
+  w.enemies.forEach(e => { cyc = lcm(cyc, e.type === 'slime' ? Math.max(1, 2 * e.path.length - 2) : e.period); });
+  w.cycle = cyc;
+  w.tile = (x, y) => (y < 0 || y >= w.rows || x < 0 || x >= (w.grid[y] || []).length ? '#' : w.grid[y][x]);
+  w.isWall = (x, y) => '#T'.includes(w.tile(x, y));
+  w.isPit = (x, y) => w.tile(x, y) === 'O';
+  w.spikeAt = (x, y) => w.spikes.find(s => s.x === x && s.y === y);
+  w.spikeUp = (s, t) => (t + s.off) % L.spike.period < L.spike.up;
+  w.shieldUp = (e, t) => (t + e.off) % e.period < e.up;
+  w.enemyPos = (e, t) => (e.type === 'slime' ? pingPong(e.path, t) : [e.x, e.y]);
+  w.enemyAt = (x, y, t) => w.enemies.find(e => !e.dead && (([ex, ey]) => ex === x && ey === y)(w.enemyPos(e, t)));
+  w.sense = name => {
+    const h = w.hero, fx = h.x + DX[h.dir], fy = h.y + DY[h.dir], t = w.t;
+    switch (name) {
+      case 'isWallAhead': return +w.isWall(fx, fy);
+      case 'isTrapAhead': return +(w.isPit(fx, fy) || !!w.spikeAt(fx, fy));
+      case 'isEnemyAhead': return +!!w.enemyAt(fx, fy, t);
+      case 'isShieldUp': { const e = w.enemyAt(fx, fy, t); return +!!(e && e.type === 'skel' && w.shieldUp(e, t)); }
+      case 'isSafeAhead': {
+        if (w.isWall(fx, fy) || w.isPit(fx, fy) || w.enemyAt(fx, fy, t) || w.enemyAt(fx, fy, t + 1)) return 0;
+        const s = w.spikeAt(fx, fy); return +!(s && w.spikeUp(s, t + 1));
+      }
+      case 'atExit': return +(h.x === w.exit.x && h.y === w.exit.y);
+      case 'getTick': return t;
+      case 'getTime': return t * tune.tick_ms;
+    }
+    return 0;
+  };
+  return w;
+}
+
+// ---- Game state: level, run, progress --------------------------------------------------------
+let scene, state, world;
+const run = { status: 'idle', gen: null, acc: 0, ticks: 0, line: 0, stmts: 0, msg: '', sub: '', stars: 0, anim: 'idle', animT: 1 };
+let speed = 1;
+const particles = [];
+let progress = { unlocked: 1, stars: {}, code: {} };
+try { const s = JSON.parse(localStorage.getItem('mclt-progress')); if (s && s.unlocked) progress = { unlocked: s.unlocked, stars: s.stars || {}, code: s.code || {} }; } catch (e) { /* no storage: play without saving */ }
+function save() { try { localStorage.setItem('mclt-progress', JSON.stringify(progress)); } catch (e) { /* no storage */ } }
+const totalStars = () => Object.values(progress.stars).reduce((a, b) => a + b, 0);
+
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = { t: 0, score: totalStars(), gained: '', level: 0 };
+  loadLevel(Math.min(progress.unlocked, LEVELS.length) - 1);
+}
+function loadLevel(li) {
+  state.level = li; world = makeWorld(li);
+  stopRun('idle'); run.msg = ''; particles.length = 0;
+  const L = LEVELS[li];
+  ui.info.innerHTML = `<h2>Màn ${li + 1} · ${L.name}</h2><p>${L.desc}</p><p class="learn">Mới: ${L.learn.map(s => `<code>${esc(s)}</code>`).join('')}</p>`;
+  ui.code.value = progress.code[li] != null ? progress.code[li] : L.code;
+  ui.code.scrollTop = 0; mark = { line: 0, cls: '' }; renderCode(); renderLevels();
+  log(`Màn ${li + 1}: ${L.name}. Viết code rồi bấm Chạy.`, 'note', true);
+}
+function stopRun(status) {
+  run.status = status; run.gen = null; run.acc = 0;
+  if (status === 'idle') { run.ticks = 0; run.anim = 'idle'; run.animT = 1; world = makeWorld(state.level); markLine(0, ''); }
+}
+function resetRun() { stopRun('idle'); run.msg = ''; log('Đã đặt lại màn.', 'note'); }
+function runCode() {
+  if (scene !== 'play') return;
+  progress.code[state.level] = ui.code.value; save();
+  stopRun('idle'); run.msg = '';
+  let parsed;
+  try { parsed = parse(ui.code.value); } catch (e) {
+    if (!e.ccErr) throw e;
+    markLine(e.line, 'err'); log(`Lỗi dòng ${e.line}: ${e.msg}`, 'bad'); sfx.err();
+    run.status = 'error'; run.msg = 'Lỗi cú pháp'; run.sub = `Dòng ${e.line}: ${e.msg}`; return;
+  }
+  world = makeWorld(state.level); world.t = 0;
+  run.gen = interpreter(parsed.prog, world); run.stmts = parsed.stmts;
+  run.status = 'running'; run.acc = 0; run.ticks = 0; run.animT = 1;
+  log(`Đang chạy... (${parsed.stmts} lệnh)`, 'note');
+  events.push('run');
+}
+const beat = () => tune.tick_ms / 1000 / speed;
+function fail(msg, line, how = 'hit') {
+  run.status = 'fail'; run.msg = msg; run.sub = `Dòng ${line}. Sửa code rồi bấm Chạy lại.`;
+  world.hero.dead = how; markLine(line, 'err'); log(`Thua ở nhịp ${world.t}, dòng ${line}: ${msg}`, 'bad'); sfx.die();
+  events.push('fail');
+}
+function win() {
+  const L = world.L; let s = 1;
+  if (run.stmts <= L.par.stmts) s++; if (run.ticks <= L.par.ticks) s++;
+  run.status = 'win'; run.stars = s;
+  const last = state.level === LEVELS.length - 1;
+  run.msg = 'Thoát được!'; run.sub = last ? 'Enter hoặc bấm vào đây: xem kết quả' : 'Enter hoặc bấm vào đây: sang màn tiếp';
+  ui.code.blur();
+  progress.stars[state.level] = Math.max(progress.stars[state.level] || 0, s);
+  progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length, state.level + 2)); save();
+  state.score = totalStars(); state.gained = `${state.score}/${LEVELS.length * 3} sao`;
+  markLine(0, ''); renderLevels();
+  log(`Qua màn! ${s}/3 sao · ${run.stmts} lệnh (chuẩn ${L.par.stmts}) · ${run.ticks} nhịp (chuẩn ${L.par.ticks})`, 'ok');
+  sfx.win(); events.push('win');
+}
+function burst(x, y, col, n) {
+  for (let i = 0; i < n; i++) particles.push({ x, y, vx: (rng() - 0.5) * 3, vy: (rng() - 0.8) * 3, life: 0.5 + rng() * 0.4, col });
+}
+function doTick() {
+  const w = world, h = w.hero; let act;
+  try {
+    const r = run.gen.next();
+    if (r.done) { fail('Hết code mà hiệp sĩ chưa tới cửa', run.line || 1, 'stand'); return; }
+    act = r.value;
+  } catch (e) {
+    if (!e.ccErr) throw e;
+    fail(e.msg, e.line, 'stand'); return;
+  }
+  run.line = act.line; run.ticks++; markLine(act.line, 'cur');
+  h.px = h.x; h.py = h.y; h.pdir = h.dir; run.anim = act.kind; run.animT = 0;
+  const t = w.t, fx = h.x + DX[h.dir], fy = h.y + DY[h.dir];
+  switch (act.kind) {
+    case 'moveForward':
+      if (w.isWall(fx, fy)) { run.anim = 'bump'; w.t++; fail('Đâm vào tường!', act.line); return; }
+      if (w.enemyAt(fx, fy, t)) { h.x = fx; h.y = fy; w.t++; fail('Lao thẳng vào quái vật!', act.line); return; }
+      h.x = fx; h.y = fy; sfx.move();
+      if (w.isPit(fx, fy)) { w.t++; fail('Rơi xuống vực!', act.line, 'pit'); return; }
+      break;
+    case 'jump': {
+      const lx = h.x + 2 * DX[h.dir], ly = h.y + 2 * DY[h.dir];
+      if (w.isWall(fx, fy)) { run.anim = 'bump'; w.t++; fail('Không nhảy qua tường được!', act.line); return; }
+      if (w.isWall(lx, ly)) { run.anim = 'bump'; w.t++; fail('Không có chỗ đáp: phía sau là tường!', act.line); return; }
+      h.x = lx; h.y = ly; sfx.jump();
+      if (w.enemyAt(lx, ly, t)) { w.t++; fail('Đáp trúng đầu quái vật!', act.line); return; }
+      if (w.isPit(lx, ly)) { w.t++; fail('Đáp xuống vực!', act.line, 'pit'); return; }
+      break;
+    }
+    case 'turnLeft': h.dir = (h.dir + 3) % 4; sfx.turn(); break;
+    case 'turnRight': h.dir = (h.dir + 1) % 4; sfx.turn(); break;
+    case 'attack': {
+      const e = w.enemyAt(fx, fy, t); sfx.swing();
+      if (e && e.type === 'skel' && w.shieldUp(e, t)) { w.t++; fail('Chém vào khiên, bị phản đòn!', act.line); return; }
+      if (e) { e.dead = true; e.deadT = 0; const [ex, ey] = w.enemyPos(e, t); e.dx = ex; e.dy = ey;
+        burst(ex, ey, e.type === 'slime' ? PAL.e : PAL.u, 14); sfx.kill(); log(`Hạ ${e.type === 'slime' ? 'slime' : 'bộ xương'} ở nhịp ${t + 1}!`, 'ok'); }
+      break;
+    }
+    case 'wait': break;
+  }
+  w.t++;
+  const nt = w.t;
+  for (const e of w.enemies) {
+    if (e.dead || e.type !== 'slime') continue;
+    const [ox, oy] = w.enemyPos(e, t), [nx, ny] = w.enemyPos(e, nt);
+    if (nx === h.x && ny === h.y) { fail('Bị slime nuốt chửng!', act.line); return; }
+    if (ox === h.x && oy === h.y) { fail('Đụng phải slime!', act.line); return; }
+    if (nx === h.px && ny === h.py && ox === h.x && oy === h.y) { fail('Đụng phải slime!', act.line); return; }
+  }
+  const s = w.spikeAt(h.x, h.y);
+  if (s && w.spikeUp(s, nt)) { fail(`Dẫm phải gai ${s.label}!`, act.line); return; }
+  if (h.x === w.exit.x && h.y === w.exit.y) { win(); return; }
+  if (run.ticks >= tune.max_ticks) fail(`Quá ${tune.max_ticks} nhịp mà chưa thoát`, act.line, 'stand');
+}
+
+// ---- Side panel (DOM): levels, editor with highlighting, console ----------------------------
+const $ = id => document.getElementById(id);
+const ui = { side: $('side'), lvls: $('lvls'), info: $('info'), code: $('code'), hl: $('hl'), gutter: $('gutter'), con: $('console'), ref: $('ref') };
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const KW = new Set(['for', 'while', 'do', 'if', 'else', 'int', 'bool', 'void', 'return', 'break', 'continue', 'true', 'false', 'auto', 'using', 'namespace', 'std', 'long', 'short', 'unsigned']);
+function hlLine(s) {
+  return s.replace(/(\/\/.*$)|(^\s*#.*$)|(\b\d+\b)|([A-Za-z_]\w*)|([^A-Za-z_\d/]+|\/)/g, (m, cm, pp, num, id) => {
+    if (cm) return `<span class="cm">${esc(m)}</span>`;
+    if (pp) return `<span class="pp">${esc(m)}</span>`;
+    if (num) return `<span class="num">${m}</span>`;
+    if (id) return KW.has(m) ? `<span class="kw">${m}</span>` : BUILTINS.includes(m) ? `<span class="fn">${m}</span>` : m;
+    return esc(m);
+  });
+}
+let mark = { line: 0, cls: '' };
+function renderCode() {
+  const lines = ui.code.value.split('\n');
+  ui.hl.innerHTML = lines.map((l, i) => `<div class="ln${mark.line === i + 1 ? ' ' + mark.cls : ''}">${hlLine(l) || ' '}</div>`).join('') + '<div class="ln"> </div>';
+  ui.gutter.innerHTML = lines.map((_, i) => `<div class="${mark.line === i + 1 ? mark.cls : ''}">${i + 1}</div>`).join('');
+  syncScroll();
+}
+function syncScroll() { ui.hl.scrollTop = ui.code.scrollTop; ui.hl.scrollLeft = ui.code.scrollLeft; ui.gutter.scrollTop = ui.code.scrollTop; }
+function markLine(line, cls) {
+  if (mark.line === line && mark.cls === cls) return;
+  mark = { line, cls }; renderCode();
+  if (line) { // keep the running line in view
+    const top = (line - 1) * 22, box = ui.code;
+    if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - 44) { box.scrollTop = Math.max(0, top - 66); syncScroll(); }
+  }
+}
+function log(msg, cls, clear) {
+  if (clear) ui.con.innerHTML = '';
+  const d = document.createElement('div'); d.className = cls; d.textContent = msg;
+  ui.con.appendChild(d); ui.con.scrollTop = ui.con.scrollHeight;
+}
+function renderLevels() {
+  ui.lvls.innerHTML = '<span>Màn:</span>';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button'); b.textContent = i + 1;
+    b.title = `${L.name}${progress.stars[i] ? ` · ${progress.stars[i]}/3 sao` : ''}`;
+    b.disabled = i >= progress.unlocked;
+    if (progress.stars[i]) b.classList.add('done'); if (i === state.level) b.classList.add('cur');
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => { if (scene === 'play' || scene === 'pause') { scene = 'play'; loadLevel(i); } };
+    ui.lvls.appendChild(b);
+  });
+  const s = document.createElement('span'); s.className = 'hint'; s.textContent = `  Sao: ${totalStars()}/${LEVELS.length * 3}`;
+  ui.lvls.appendChild(s);
+}
+ui.code.addEventListener('input', () => { if (mark.cls === 'err') mark = { line: 0, cls: '' }; renderCode(); });
+ui.code.addEventListener('scroll', syncScroll);
+ui.code.addEventListener('keydown', e => {
+  const ta = ui.code, s = ta.selectionStart, v = ta.value;
+  if (e.key === 'Tab') { e.preventDefault(); ta.setRangeText('    ', s, ta.selectionEnd, 'end'); renderCode(); }
+  else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { // keep the indent, add one after '{'
+    e.preventDefault();
+    const ls = v.lastIndexOf('\n', s - 1) + 1, ind = v.slice(ls, s).match(/^\s*/)[0];
+    const extra = v.slice(ls, s).trimEnd().endsWith('{') ? '    ' : '';
+    ta.setRangeText('\n' + ind + extra, s, ta.selectionEnd, 'end'); renderCode();
+  }
+});
+for (const id of ['run', 'stop', 'reset', 'speed', 'help']) $(id).onmousedown = e => e.preventDefault();
+$('run').onclick = () => { startAudio(); runCode(); };
+$('stop').onclick = () => { if (run.status === 'running') { run.status = 'stopped'; run.msg = 'Đã dừng'; run.sub = 'Bấm Chạy để chạy lại từ đầu.'; log('Đã dừng.', 'note'); } };
+$('reset').onclick = resetRun;
+$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('speed').textContent = `Tốc độ x${speed}`; };
+$('help').onclick = () => ui.ref.classList.toggle('open');
+ui.ref.innerHTML = [
+  ['moveForward();', 'đi tới 1 ô (1 nhịp)'], ['turnLeft(); turnRight();', 'xoay 90 độ (1 nhịp)'],
+  ['jump();', 'nhảy qua 1 ô, đáp ở ô thứ 2 (1 nhịp)'], ['attack();', 'chém ô phía trước (1 nhịp)'],
+  ['wait(n);', 'đứng chờ n nhịp'], ['isWallAhead()', 'phía trước là tường?'],
+  ['isTrapAhead()', 'phía trước là vực hoặc gai?'], ['isEnemyAhead()', 'có quái ngay trước mặt?'],
+  ['isShieldUp()', 'bộ xương trước mặt đang giơ khiên?'], ['isSafeAhead()', 'bước tới ở nhịp sau có an toàn?'],
+  ['atExit()', 'đã tới cửa chưa?'], ['getTick() / getTime()', 'nhịp hiện tại / thời gian (ms)'],
+  ['for, while, do-while, if/else', 'vòng lặp và rẽ nhánh như C++'], ['int x = 0; x++; x += 2;', 'biến số nguyên'],
+  ['&& || ! == != < > <= >=', 'phép so sánh và logic'], ['int main() { ... return 0; }', 'có thể viết, không bắt buộc'],
+].map(([c, d]) => `<div><code>${esc(c)}</code>: ${d}</div>`).join('');
+
+// ---- Drawing --------------------------------------------------------------------------------
+const AREA = { x: 20, y: 64, w: 600, h: 440 };
+function layout(w) {
+  const sc = Math.max(2, Math.min(4, Math.floor(Math.min(AREA.w / (w.cols * 16), AREA.h / (w.rows * 16)))));
+  const ts = sc * 16;
+  return { ts, ox: Math.round(AREA.x + (AREA.w - w.cols * ts) / 2), oy: Math.round(AREA.y + (AREA.h - w.rows * ts) / 2) };
+}
+function drawWorld(w, time) {
+  const { ts, ox, oy } = layout(w), t = w.t, p = Math.min(1, run.animT);
+  const flick = Math.floor(time * 6) % 2;
+  for (let y = 0; y < w.rows; y++) for (let x = 0; x < w.cols; x++) {
+    const ch = w.tile(x, y), X = ox + x * ts, Y = oy + y * ts;
+    if (ch === '#' || ch === 'T') {
+      const below = !w.isWall(x, y + 1) && y + 1 < w.rows;
+      spr(SPR.wall, X, Y, ts);
+      if (!below) { ctx.fillStyle = 'rgba(8,6,12,.35)'; ctx.fillRect(X, Y, ts, ts); }
+      if (ch === 'T') spr(SPR.torch[flick], X, Y, ts);
+      continue;
+    }
+    spr(SPR.floor[(x * 7 + y * 3) % 2], X, Y, ts);
+    if (ch === 'O') spr(SPR.pit, X, Y, ts);
+    if (ch === 'E') {
+      const g = 0.55 + 0.25 * Math.sin(time * 4);
+      ctx.fillStyle = `rgba(90,200,255,${g * 0.35})`; ctx.fillRect(X - 4, Y - 4, ts + 8, ts + 8);
+      spr(SPR.exit, X, Y, ts);
+    }
+    const s = w.spikeAt(x, y);
+    if (s) {
+      const up = w.spikeUp(s, t), soon = !up && w.spikeUp(s, t + 1);
+      if (soon) { ctx.fillStyle = `rgba(255,60,40,${0.25 + 0.15 * Math.sin(time * 20)})`; ctx.fillRect(X, Y, ts, ts); }
+      spr(up ? SPR.spikeUp : SPR.spikeDown, X, Y, ts);
+      tag(s.label, X, Y, up ? '#ff6b5e' : '#d8d2e4');
+    }
+  }
+  // enemies
+  for (const e of w.enemies) {
+    let ex, ey, a = 1;
+    if (e.dead) { if (e.deadT > 0.6) continue; ex = e.dx; ey = e.dy; a = 1 - e.deadT / 0.6; }
+    else {
+      const [cx, cy] = w.enemyPos(e, t), [qx, qy] = w.enemyPos(e, Math.max(0, t - 1));
+      const ep = run.status === 'idle' || run.status === 'running' || run.status === 'fail' || run.status === 'win' ? p : 1;
+      ex = qx + (cx - qx) * ease(ep); ey = qy + (cy - qy) * ease(ep);
+    }
+    const X = ox + ex * ts, Y = oy + ey * ts;
+    if (e.type === 'slime') spr(SPR.slime[Math.floor(time * 3 + e.path[0][0]) % 2], X, Y, ts, 0, a);
+    else { spr(w.shieldUp(e, t) && !e.dead ? SPR.skelUp : SPR.skelDown, X, Y, ts, 0, a); tag(e.label, X, Y, w.shieldUp(e, t) ? '#ff6b5e' : '#d8d2e4'); }
+  }
+  // hero
+  const h = w.hero; let hx = h.x, hy = h.y, rot = h.dir * Math.PI / 2, lift = 0, scale = 1, alpha = 1;
+  if (p < 1 && ['moveForward', 'jump'].includes(run.anim)) {
+    const q = ease(p); hx = h.px + (h.x - h.px) * q; hy = h.py + (h.y - h.py) * q;
+    if (run.anim === 'jump') lift = Math.sin(p * Math.PI) * tune.jump_height * ts;
+  }
+  if (p < 1 && run.anim === 'bump') { const b = Math.sin(p * Math.PI) * 0.3; hx = h.x + DX[h.dir] * b; hy = h.y + DY[h.dir] * b; }
+  if (p < 1 && (run.anim === 'turnLeft' || run.anim === 'turnRight')) {
+    let d = h.dir - h.pdir; if (d > 2) d -= 4; if (d < -2) d += 4; rot = (h.pdir + d * ease(p)) * Math.PI / 2;
+  }
+  if (h.dead === 'pit' && p >= 0.5) { scale = Math.max(0, 1 - (run.animT - 0.5) * 1.6); }
+  if (h.dead === 'hit' || h.dead === 'stand') alpha = Math.floor(time * 8) % 2 ? 1 : 0.35;
+  const X = ox + hx * ts, Y = oy + hy * ts;
+  if (lift) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(X + ts * 0.25, Y + ts * 0.7, ts * 0.5, ts * 0.12); }
+  if (scale > 0) {
+    ctx.save(); ctx.translate(X + ts / 2, Y + ts / 2 - lift); ctx.scale(scale, scale);
+    spr(run.anim === 'attack' && p < 0.6 ? SPR.heroAtk : SPR.hero, -ts / 2, -ts / 2, ts, rot, alpha);
+    ctx.restore();
+  }
+  if (run.anim === 'attack' && p < 0.6) { // sword arc in front
+    ctx.save(); ctx.translate(X + ts / 2 + DX[h.dir] * ts * 0.6, Y + ts / 2 + DY[h.dir] * ts * 0.6);
+    ctx.rotate(h.dir * Math.PI / 2); ctx.strokeStyle = `rgba(255,255,255,${1 - p / 0.6})`; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, ts * 0.3, ts * 0.45, -Math.PI * 0.85, -Math.PI * 0.15); ctx.stroke(); ctx.restore();
+  }
+  for (const q of particles) { ctx.fillStyle = q.col; ctx.globalAlpha = Math.min(1, q.life * 2); ctx.fillRect(ox + q.x * ts, oy + q.y * ts, ts / 8, ts / 8); }
+  ctx.globalAlpha = 1;
+  // torch light and dungeon dark
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let y = 0; y < w.rows; y++) for (let x = 0; x < w.cols; x++) if (w.tile(x, y) === 'T') {
+    const cx = ox + x * ts + ts / 2, cy = oy + y * ts + ts / 2, r = ts * (2.2 + 0.1 * Math.sin(time * 9 + x));
+    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+    g.addColorStop(0, 'rgba(255,150,60,.28)'); g.addColorStop(1, 'rgba(255,150,60,0)'); ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  ctx.restore();
+  return { ts, ox, oy };
+}
+function tag(s, X, Y, col) { ctx.fillStyle = 'rgba(10,8,16,.8)'; ctx.fillRect(X + 1, Y + 1, 17, 18); text(s, X + 10, Y + 11, 14, col, 'center', true); }
+const ease = p => p * p * (3 - 2 * p);
+function drawHud() {
+  const L = world.L;
+  ctx.fillStyle = '#100d16'; ctx.fillRect(0, 0, W, 54); ctx.fillStyle = '#2a2338'; ctx.fillRect(0, 54, W, 3);
+  text(`Màn ${state.level + 1}/${LEVELS.length}: ${L.name}`, 16, 20, 18, '#ffd257', 'left', true);
+  const best = progress.stars[state.level] || 0;
+  for (let i = 0; i < 3; i++) spr(SPR.star[i < best ? 1 : 0], W - 92 + i * 26, 6, 24);
+  const st = { idle: 'xem trước', running: 'đang chạy', fail: 'thua', win: 'thắng', error: 'lỗi', stopped: 'đã dừng' }[run.status];
+  text(`Nhịp ${world.t} · ${(world.t * tune.tick_ms / 1000).toFixed(2)} s · ${run.ticks} lệnh đã chạy · ${st}`, 16, 42, 15, '#a89cc0', 'left');
+}
+function drawTimeline() {
+  const w = world, y0 = 516;
+  ctx.fillStyle = '#100d16'; ctx.fillRect(10, y0, W - 20, 196); ctx.strokeStyle = '#2a2338'; ctx.lineWidth = 2; ctx.strokeRect(10, y0, W - 20, 196);
+  if (run.msg) return; // the result banner sits here
+  if (!w.hazards.length) {
+    const tips = w.enemies.length ? ['Slime đi 1 ô mỗi nhịp, tới cuối đường thì quay lại.', 'Hiệp sĩ hành động trước, quái di chuyển sau trong cùng một nhịp.']
+      : ['Mỗi lệnh hành động tốn đúng 1 nhịp.', 'Code càng ít lệnh, càng ít nhịp thì càng nhiều sao.'];
+    text('Mẹo', 26, y0 + 22, 16, '#ffd257', 'left', true);
+    tips.forEach((s, i) => text(s, 26, y0 + 52 + i * 26, 15, '#cfc6e0', 'left'));
+    return;
+  }
+  text('Bảng nhịp: ô đỏ = nguy hiểm (gai lên / khiên giơ)', 22, y0 + 18, 15, '#ffd257', 'left', true);
+  const N = 16, cw = 30, x0 = 120;
+  for (let i = 0; i < N; i++) text(String(w.t + i), x0 + i * cw + cw / 2, y0 + 42, 14, i === 0 ? '#fff' : '#8d82a6');
+  w.hazards.slice(0, 5).forEach((hz, r) => {
+    const y = y0 + 56 + r * 26;
+    text(hz.kind === 'spike' ? `Gai ${hz.ref.label}` : `Xương ${hz.ref.label}`, 22, y + 11, 15, '#d8d2e4', 'left');
+    for (let i = 0; i < N; i++) {
+      const tt = w.t + i, on = hz.kind === 'spike' ? w.spikeUp(hz.ref, tt) : (!hz.ref.dead && w.shieldUp(hz.ref, tt));
+      ctx.fillStyle = on ? '#c4372c' : '#2a3a2c'; ctx.fillRect(x0 + i * cw + 2, y, cw - 4, 22);
+    }
+  });
+  ctx.strokeStyle = '#ffd257'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0 + 30, cw, 30 + Math.min(5, w.hazards.length) * 26);
+  if (w.enemies.some(e => e.type === 'slime')) text('Slime đi 1 ô mỗi nhịp, tới cuối thì quay lại.', 22, y0 + 182, 14, '#8d82a6', 'left');
+}
+function drawBanner() {
+  if (!run.msg) return;
+  const good = run.status === 'win';
+  const bw = 560, bh = run.status === 'win' ? 140 : 96, bx = (W - bw) / 2, by = 614 - bh / 2; // over the beat table, never over the maze
+  ctx.fillStyle = 'rgba(12,9,18,.92)'; ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = good ? '#58b06a' : run.status === 'stopped' ? '#8d82a6' : '#d8402f'; ctx.lineWidth = 3; ctx.strokeRect(bx, by, bw, bh);
+  text(run.msg, W / 2, by + 28, 26, good ? '#7ee08a' : '#ff7b6e', 'center', true);
+  if (good) {
+    for (let i = 0; i < 3; i++) spr(SPR.star[i < run.stars ? 1 : 0], W / 2 - 66 + i * 44, by + 48, 40);
+    text(run.sub, W / 2, by + 116, 16, '#d8d2e4');
+  } else text(run.sub, W / 2, by + 66, 15, '#d8d2e4');
+}
+function drawTitleBg(time) {
+  clear('#0b0910');
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) spr(y < 2 || y > 9 || x === 0 || x === 9 ? SPR.wall : SPR.floor[(x + y) % 2], x * 64, y * 64, 64);
+  ctx.fillStyle = 'rgba(8,6,12,.55)'; ctx.fillRect(0, 0, W, H);
+}
+
+// ---- Scenes ------------------------------------------------------------------------------
+function updateCommon(dt) {
+  for (const q of particles) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 6 * dt; q.life -= dt; }
+  for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
+  for (const e of world.enemies) if (e.dead) e.deadT += dt;
+}
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      clear('#14101c');
+      text('Nhân vật và chướng ngại', W / 2, 40, 24, '#ffd257', 'center', true);
+      const items = [['Hiệp sĩ', SPR.hero], ['Hiệp sĩ chém', SPR.heroAtk], ['Slime', SPR.slime[0]], ['Bộ xương (khiên giơ)', SPR.skelUp],
+        ['Bộ xương (khiên hạ)', SPR.skelDown], ['Gai lên', SPR.spikeUp], ['Gai xuống', SPR.spikeDown], ['Vực', SPR.pit], ['Cửa ra', SPR.exit], ['Đuốc', SPR.torch[0]]];
+      items.forEach(([n, s], i) => {
+        const cx = 110 + (i % 3) * 210, cy = 120 + Math.floor(i / 3) * 150;
+        if (s !== SPR.pit && s !== SPR.spikeDown) spr(SPR.floor[0], cx - 48, cy - 48, 96, 0, 0.5);
+        spr(s, cx - 48, cy - 48, 96);
+        text(n, cx, cy + 66, 16, '#e6e0f0');
+      });
+    },
+  },
+  title: {
+    update() { if (pressed('Enter') || pressed('Space')) { reset(); scene = 'play'; ui.side.classList.remove('dim'); } },
+    draw() {
+      drawTitleBg(state.t || 0);
+      text(TITLE, W / 2, 190, 46, '#ffd257', 'center', true);
+      text('Thoát khỏi hầm ngục bằng code C++', W / 2, 238, 20, '#cfc6e0');
+      spr(SPR.hero, W / 2 - 104, 280, 64, Math.PI / 2); spr(SPR.slime[0], W / 2 - 32, 280, 64); spr(SPR.skelUp, W / 2 + 40, 280, 64);
+      CONTROLS.forEach((c, i) => text(c, W / 2, 400 + i * 32, 15, '#d8d2e4'));
+      if (totalStars()) text(`Đã có ${totalStars()}/${LEVELS.length * 3} sao`, W / 2, 510, 16, '#7ee08a');
+      text('Nhấn Enter (hoặc bấm vào đây) để bắt đầu', W / 2, 600, 20, '#ffffff', 'center', true);
+    },
+  },
+  play: {
+    update(dt) {
+      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
+      if (pressed('KeyR')) resetRun();
+      if (pressed('Enter')) {
+        if (run.status === 'win') { if (state.level === LEVELS.length - 1) scene = 'results'; else loadLevel(state.level + 1); return; }
+        if (run.status !== 'running') runCode();
+      }
+      state.t += dt; run.animT += dt / beat(); updateCommon(dt);
+      if (run.status === 'running') {
+        run.acc += dt;
+        while (run.acc >= beat() && run.status === 'running') { run.acc -= beat(); doTick(); }
+      } else if (run.status === 'idle') { // preview: hazards keep their beat so the player can watch them
+        run.acc += dt;
+        if (run.acc >= beat()) { run.acc -= beat(); world.t = (world.t + 1) % world.cycle; run.animT = 0; run.anim = 'idle'; }
+      }
+    },
+    draw() {
+      clear('#0b0910');
+      drawWorld(world, state.t); drawHud(); drawTimeline(); drawBanner();
+    },
+  },
+  pause: {
+    update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; },
+    draw() { scenes.play.draw(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); text('Tạm dừng', W / 2, H / 2, 44, '#fff', 'center', true); text('P để tiếp tục', W / 2, H / 2 + 46, 18, '#ccc'); },
+  },
+  results: {
+    update() { if (pressed('Enter')) { scene = 'play'; loadLevel(0); } },
+    draw() {
+      drawTitleBg(0);
+      text('Bạn đã thoát khỏi hầm ngục!', W / 2, 200, 32, '#7ee08a', 'center', true);
+      text(`Tổng: ${totalStars()}/${LEVELS.length * 3} sao`, W / 2, 260, 24, '#ffd257', 'center', true);
+      LEVELS.forEach((L, i) => {
+        const y = 310 + i * 30; text(`${i + 1}. ${L.name}`, 150, y, 16, '#d8d2e4', 'left');
+        for (let k = 0; k < 3; k++) spr(SPR.star[k < (progress.stars[i] || 0) ? 1 : 0], 430 + k * 26, y - 12, 24);
+      });
+      text('Enter: chơi lại từ màn 1 (giữ sao và code)', W / 2, 600, 18, '#fff');
+    },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+reset();
+scene = params.get('scene') || 'title';
+if (scene !== 'title' && scene !== 'figures') ui.side.classList.remove('dim');
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

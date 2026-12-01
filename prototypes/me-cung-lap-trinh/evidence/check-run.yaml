@@ -1,0 +1,112 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-01 15:28:33"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Look: dungeon pixel nhìn từ trên xuống; tường đá xám-xanh, nền gạch tối, đuốc vàng cam chập chờn; hiệp sĩ pixel thấy rõ hướng mặt; bẫy gai thò/thụt; slime xanh đi tuần; cửa ra phát sáng xanh lam. Ô code nền tối, tô màu cú pháp kiểu C++, dòng đang chạy tô vàng. Every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "References: Lightbot (giải bằng chuỗi lệnh), CodeCombat (bố cục nhân vật + ô code) *(inferred (strong))*"
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 2D · Camera: top-down cố định, cả màn trong một khung"
+  - id: F1
+    result: pass
+    evidence: "index.html:292"
+    item: "Bộ thông dịch kiểu C++: câu lệnh `;`, `for (int i=0;i<n;i++)`, `while`, `if/else`, `!`, `&&`, `||`, biến `int`, chú thích `//`; lỗi cú pháp báo tiếng Việt kèm số dòng"
+  - id: F2
+    result: pass
+    evidence: "index.html:261"
+    item: "Hàm có sẵn: `moveForward()`, `turnLeft()`, `turnRight()`, `jump()` (vượt 2 ô qua bẫy), `attack()`, `wait(n)`, cảm biến `isWallAhead()`, `isTrapAhead()`, `isEnemyAhead()`, `atExit()` *(guessed: cảm biến là hàm có sẵn)*"
+  - id: F3
+    result: pass
+    evidence: "index.html:613"
+    item: "Thời gian: mỗi lệnh 1 nhịp, 1 nhịp = 400 ms thời gian thực; bẫy và quái chuyển động theo chu kỳ nhịp; đồng hồ ms hiện trên màn hình"
+  - id: F4
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Bố cục: mê cung pixel bên trái, ô code bên phải với tô màu cú pháp và tô sáng dòng đang chạy"
+  - id: F5
+    result: pass
+    evidence: "index.html:619"
+    item: "8 màn tăng dần, chấm sao, lưu tiến độ trên máy"
+  - id: F6
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Giao diện tiếng Việt"
+  - id: M1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Màn 1: hành lang thẳng, gợi ý `moveForward();` — người chơi gõ 3 dòng, bấm Chạy, hiệp sĩ bước tới cửa."
+  - id: M2
+    result: pass
+    evidence: "index.html:522"
+    item: "Màn 2 có khúc quẹo → `turnRight();`."
+  - id: M3
+    result: fail
+    why: broken
+    evidence: "index.html:522"
+    item: "Màn 3 hành lang dài 8 ô, gợi ý vòng `for`."
+  - id: M4
+    result: pass
+    evidence: "index.html:636"
+    item: "Lần đầu bẫy gai xuất hiện, đi thẳng là chết; thêm `wait(1);` hoặc `jump();` đúng lúc thì qua — khoảnh khắc hook trả thưởng."
+  - id: C1
+    result: pass
+    evidence: "index.html:863"
+    item: "Rắc rối thật ở màn 4 (khoảng phút 3): bẫy gai theo chu kỳ, phải canh nhịp."
+  - id: C2
+    result: pass
+    evidence: "index.html:636"
+    item: "Từ màn 6 có slime đi tuần, phải `attack()` khi nó ngay trước mặt — chém trượt hay chậm một nhịp là thua."
+  - id: C3
+    result: pass
+    evidence: "config.js:58level 8 has pit, spike, slime and shielded skeleton; hand-checked solution in 23 beats, not played"
+    item: "Màn 8 kết hợp tất cả."
+  - id: C4
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Thua: làm lại màn, code giữ nguyên, báo dòng gây lỗi."
+  - id: C5
+    result: pass
+    evidence: "index.html:619"
+    item: "Mỗi màn chấm 3 sao theo số dòng code và số nhịp *(guessed)*."
+measures:
+  - id: step-time
+    value: 2.000
+    unit: ms
+    by: browser
+    detail: "mean 0.023 ms, slowest 2.000 ms, 278 steps"
