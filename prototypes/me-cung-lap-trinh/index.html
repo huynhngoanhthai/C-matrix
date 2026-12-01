@@ -86,6 +86,7 @@
     <button id="speed">Tốc độ x1</button>
     <button id="help">Bảng lệnh</button>
     <button id="hintBtn">Gợi ý (0/3)</button>
+    <button id="musicBtn">Nhạc: bật</button>
   </div>
   <div id="ref"></div>
   <div id="hint"></div>
@@ -182,6 +183,43 @@ const sfx = {
   win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'square', 0.15, i * 0.1)),
   err: () => tone(110, 0.2, 'square', 0.15),
 };
+
+// ---- Background music: a slow minor dungeon loop, made in code and scheduled ahead on the audio clock ----
+// Am - F - G - Em, low bass on the beat, soft arpeggio on eighths, a water drip now and then.
+// Music is presentation only, so it runs on the audio clock, never the game's fixed step.
+const music = { on: true, next: 0, step: 0, gain: null };
+try { music.on = localStorage.getItem('mclt-music') !== 'off'; } catch (e) { /* no storage: music on */ }
+const CHORDS = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]];
+const ARP = [0, 1, 2, 1, 0, 2, 1, 2];
+function note(midi, t, dur, type, vol) {
+  const ac = audio.ac, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(music.gain); o.start(t); o.stop(t + dur + 0.05);
+}
+function musicTick() {
+  if (!audio) return;
+  if (!music.gain) { music.gain = audio.ac.createGain(); music.gain.connect(audio.out); }
+  music.gain.gain.value = music.on ? tune.music_volume : 0;
+  if (!music.on) return;
+  const ac = audio.ac, eighth = 60 / tune.music_bpm / 2;
+  if (music.next < ac.currentTime) music.next = ac.currentTime + 0.05; // after a pause, pick up again instead of catching up
+  while (music.next < ac.currentTime + 0.4) {
+    const s = music.step, t = music.next, ch = CHORDS[Math.floor(s / 16) % 4], i = s % 8;
+    if (i === 0 || i === 4) note(ch[0] - 24, t, eighth * 3.6, 'triangle', 0.5);
+    note(ch[ARP[i]] + 12, t, eighth * 0.9, 'square', 0.05);
+    if (s % 64 === 6) note(ch[2] + 24, t, eighth * 6, 'triangle', 0.06); // a high held note every 4 bars
+    if (s % 32 === 21 || s % 64 === 46) { note(98, t, 0.07, 'sine', 0.12); note(91, t + 0.06, 0.12, 'sine', 0.07); } // drip
+    music.next += eighth; music.step++;
+  }
+}
+
+function setMusic(on) {
+  music.on = on; try { localStorage.setItem('mclt-music', on ? 'on' : 'off'); } catch (e) { /* no storage */ }
+  const b = document.getElementById('musicBtn'); if (b) b.textContent = on ? 'Nhạc: bật' : 'Nhạc: tắt';
+  musicTick();
+}
 
 // ---- Pixel sprites: drawn in code at 16x16, outlined automatically ------------------------
 const PAL = {
@@ -917,7 +955,9 @@ ui.code.addEventListener('keydown', e => {
     e.preventDefault(); edit(s - 1, s + 1, '');
   }
 });
-for (const id of ['run', 'stop', 'reset', 'speed', 'help']) $(id).onmousedown = e => e.preventDefault();
+for (const id of ['run', 'stop', 'reset', 'speed', 'help', 'musicBtn']) $(id).onmousedown = e => e.preventDefault();
+$('musicBtn').onclick = () => { startAudio(); setMusic(!music.on); };
+$('musicBtn').textContent = music.on ? 'Nhạc: bật' : 'Nhạc: tắt';
 $('run').onclick = () => { startAudio(); runCode(); };
 $('stop').onclick = () => { if (run.status === 'running') { run.status = 'stopped'; run.msg = 'Đã dừng'; run.sub = 'Bấm Chạy để chạy lại từ đầu.'; log('Đã dừng.', 'note'); } };
 $('reset').onclick = resetRun;
@@ -1198,7 +1238,7 @@ function tick() {
   ALPHA = acc / STEP;
   drawFrame();
 }
-function drawFrame() { scenes[scene].draw(); }
+function drawFrame() { scenes[scene].draw(); musicTick(); } // music is scheduled ahead from the frame loop
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 

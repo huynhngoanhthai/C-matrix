@@ -12,6 +12,8 @@ window.CONFIG = {
   wait_max: { value: 50, min: 1, max: 200, step: 1 },         // largest n wait(n) accepts
   jump_height: { value: 0.55, min: 0.2, max: 1, step: 0.05 }, // jump arc height, in tiles
   rewind_ms: { value: 60, min: 10, max: 300, step: 10 },     // one beat of the rewind to beat 0 when Run is pressed, ms
+  music_volume: { value: 0.35, min: 0, max: 1, step: 0.05 }, // background music, under the sound effects
+  music_bpm: { value: 84, min: 50, max: 160, step: 2 },        // background music tempo
 };
 
 // Levels. Layout: '#' wall, 'T' wall with torch, '.' floor, 'S' start, 'E' exit, 'O' pit,
