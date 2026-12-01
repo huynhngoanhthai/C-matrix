@@ -18,6 +18,7 @@ After play: có hàm check look (có nghĩa là nhìn) nếu trước mặt là 
 After play: phần IDE chưa mược lắm khi mới máy dấu {} hoặc [] thì tự mở đống luôn với chưa đề alt + muỗi tên để duy chuyển line đó nữa
 After play: tôi cần thêm 8 cửa nữa với đó khó cáo hơn nhé hết phần hưỡng dân chơi chính thức
 After play: có thể nhảy quá đầu quai egg (ko nằm trong phần hướng dẫn).
+After play: có chế độ để tôi test full xem như nào
 
 **Pitch:** Không bấm phím — bạn viết code C++ để dẫn hiệp sĩ pixel thoát hầm ngục, canh đúng nhịp để nhảy qua bẫy gai và chém quái.
 
@@ -59,6 +60,7 @@ Rắc rối thật ở màn 4 (khoảng phút 3): bẫy gai theo chu kỳ, phả
 - [x] Bố cục: mê cung pixel bên trái, ô code bên phải với tô màu cú pháp và tô sáng dòng đang chạy
 - [x] 8 màn hướng dẫn tăng dần, chấm sao, lưu tiến độ trên máy
 - [x] 8 màn chơi chính thức khó hơn sau phần hướng dẫn (mê cung có ngõ cụt, nhiều slime, slime cắt ngang, gai nhịp 3 và nhịp 5, xoắn ốc cần look(), gai dưới chân bộ xương, trùm cuối); jump() qua đầu slime được, không qua được bộ xương
+- [x] Nút "Mở hết màn (test)": mở cả 16 màn trong phiên chơi để thử, không đổi tiến độ đã lưu (hoặc mở index.html?test=1)
 - [x] Giao diện tiếng Việt
 - [x] Gợi ý mỗi màn 3 bậc (ý tưởng, cách viết, lời giải + chép vào khung code); nút Gợi ý nhấp nháy sau 2 lần thua
 - [x] Khung code kiểu VS Code: gõ vài chữ hiện danh sách hàm và lệnh kèm mô tả, ↑/↓ chọn, Tab hoặc Enter chèn (for/while/if chèn sẵn khung), Ctrl+Space mở tay; tự đóng ( [ {, gõ đè dấu đóng, Enter giữa {} tách khối, Backspace xoá cả cặp, Alt+↑/↓ dời dòng, Shift+Tab lùi lề, Ctrl+Z hoàn tác

@@ -18,6 +18,8 @@
   #side.dim { opacity: .45; pointer-events: none; }
   #lvls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 15px; }
   #lvls button { width: 34px; padding: 4px 0; }
+  #lvls #testBtn { width: auto; padding: 4px 10px; font-size: 14px; margin-left: 6px; }
+  #lvls #testBtn.on { background: #6b2a2a; border-color: #d8402f; }
   #lvls .grp { width: 92px; } #lvls .br { flex-basis: 100%; height: 0; }
   #lvls button.done { background: #24432c; border-color: #4f9a5e; }
   #lvls button.cur { outline: 2px solid #ffd257; }
@@ -767,7 +769,7 @@ function renderLevels() {
     }
     const b = document.createElement('button'); b.textContent = i + 1;
     b.title = `${L.name}${progress.stars[i] ? ` · ${progress.stars[i]}/3 sao` : ''}`;
-    b.disabled = i >= progress.unlocked;
+    b.disabled = !testMode && i >= progress.unlocked;
     if (progress.stars[i]) b.classList.add('done'); if (i === state.level) b.classList.add('cur');
     b.onmousedown = e => e.preventDefault();
     b.onclick = () => { if (scene === 'play' || scene === 'pause') { scene = 'play'; loadLevel(i); } };
@@ -775,7 +777,14 @@ function renderLevels() {
   });
   const s = document.createElement('span'); s.className = 'hint'; s.textContent = `  Sao: ${totalStars()}/${LEVELS.length * 3}`;
   ui.lvls.appendChild(s);
+  // Test mode: every level open for this session only; saved progress is untouched.
+  const t = document.createElement('button'); t.id = 'testBtn'; t.className = testMode ? 'on' : '';
+  t.textContent = testMode ? 'Test: đang mở hết màn' : 'Mở hết màn (test)';
+  t.onmousedown = e => e.preventDefault();
+  t.onclick = () => { testMode = !testMode; renderLevels(); log(testMode ? 'Chế độ test: mở hết 16 màn (không đổi tiến độ đã lưu).' : 'Tắt chế độ test.', 'note'); };
+  ui.lvls.appendChild(t);
 }
+let testMode = params.get('test') === '1';
 ui.code.addEventListener('input', () => { if (mark.cls === 'err') mark = { line: 0, cls: '' }; renderCode(); });
 ui.code.addEventListener('scroll', syncScroll);
 // ---- Autocomplete, VS Code style: type a few letters, ↑/↓ to pick, Tab or Enter to insert ----
@@ -1060,7 +1069,7 @@ function drawTimeline() {
     }
   });
   ctx.strokeStyle = '#ffd257'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0 + 30, cw, 30 + Math.min(5, w.hazards.length) * 26);
-  if (w.enemies.some(e => e.type === 'slime')) text('Slime đi 1 ô mỗi nhịp, tới cuối thì quay lại.', 22, y0 + 182, 14, '#8d82a6', 'left');
+  if (w.hazards.length < 5 && w.enemies.some(e => e.type === 'slime')) text('Slime đi 1 ô mỗi nhịp, tới cuối thì quay lại.', 22, y0 + 182, 14, '#8d82a6', 'left');
 }
 function drawBanner() {
   if (!run.msg) return;
