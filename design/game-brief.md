@@ -20,6 +20,7 @@ After play: tôi cần thêm 8 cửa nữa với đó khó cáo hơn nhé hết 
 After play: có thể nhảy quá đầu quai egg (ko nằm trong phần hướng dẫn).
 After play: có chế độ để tôi test full xem như nào
 After play: chỗ mầy con smile á cho no đi rồi nó quay đầu về nhé ko có dụ tốc biên như vậy nhé
+After play: chỗ int main() j đó ko cần đâu có bỏ nó đi.
 
 **Pitch:** Không bấm phím — bạn viết code C++ để dẫn hiệp sĩ pixel thoát hầm ngục, canh đúng nhịp để nhảy qua bẫy gai và chém quái.
 
@@ -77,6 +78,7 @@ Rắc rối thật ở màn 4 (khoảng phút 3): bẫy gai theo chu kỳ, phả
 ## Avoid
 - tự viết hàm (chỉ dùng hàm có sẵn)
 - điều khiển nhân vật bằng phím
+- int main() trong code mẫu, lời giải và bảng lệnh
 
 ## Out of scope
 - App C++ native trên máy tính: sau khi chơi thử (/setup-engine); bản này mở file trên máy, không cần mạng

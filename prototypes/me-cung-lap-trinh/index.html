@@ -812,7 +812,7 @@ const COMPLETIONS = [
   ['for', 'for (int i = 0; i < §3¤; i++) {\n    \n}', 'Vòng lặp n lần', 'k'], ['while', 'while (§¤) {\n    \n}', 'Lặp khi điều kiện còn đúng', 'k'],
   ['if', 'if (§¤) {\n    \n}', 'Làm khi điều kiện đúng', 'k'], ['else', 'else {\n    §¤\n}', 'Ngược lại', 'k'],
   ['do', 'do {\n    §¤\n} while ();', 'Làm rồi mới kiểm tra điều kiện', 'k'], ['int', 'int §x¤ = 0;', 'Khai báo biến số nguyên', 'k'],
-  ['main', 'int main() {\n    §¤\n    return 0;\n}', 'Hàm main của C++', 'k'], ['break', 'break;', 'Thoát vòng lặp', 'k'],
+  ['break', 'break;', 'Thoát vòng lặp', 'k'],
   ['continue', 'continue;', 'Sang lượt lặp tiếp', 'k'], ['return', 'return 0;', 'Kết thúc chương trình', 'k'],
   ['true', 'true', 'Đúng', 'k'], ['false', 'false', 'Sai', 'k'],
 ];
@@ -958,7 +958,7 @@ ui.ref.innerHTML = [
   ['look()', 'nhìn ô trước mặt, trả về: 1 PATH đường · 2 WALL tường · 3 ENEMY quái · 4 SPIKE gai · 5 PIT vực · 6 EXIT cửa ra'],
   ['switch (look()) { case WALL: ... }', 'không có; dùng if (look() == WALL) ... else if ...'],
   ['for, while, do-while, if/else', 'vòng lặp và rẽ nhánh như C++'], ['int x = 0; x++; x += 2;', 'biến số nguyên'],
-  ['&& || ! == != < > <= >=', 'phép so sánh và logic'], ['int main() { ... return 0; }', 'có thể viết, không bắt buộc'],
+  ['&& || ! == != < > <= >=', 'phép so sánh và logic'],
 ].map(([c, d]) => `<div><code>${esc(c)}</code>: ${d}</div>`).join('');
 
 // ---- Drawing --------------------------------------------------------------------------------

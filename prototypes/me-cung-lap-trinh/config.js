@@ -61,8 +61,8 @@ window.LEVELS = [
     enemies: [{ type: 'slime', path: [[5, 6], [5, 5], [5, 4]] },
               { type: 'skel', x: 3, y: 7, period: 4, up: 2, off: 3 }],
     desc: 'Tất cả cùng lúc: vực, gai, slime và bộ xương cầm khiên. Chém bộ xương khi khiên đang hạ; chém vào khiên là bị phản đòn. isShieldUp() cho biết khiên có đang giơ.',
-    learn: ['isShieldUp()', 'int main() { ... }'],
-    code: 'int main() {\n    // Thoát khỏi hầm ngục!\n    moveForward();\n    \n    return 0;\n}\n' },
+    learn: ['isShieldUp()'],
+    code: '// Thoát khỏi hầm ngục!\nmoveForward();\n' },
 ];
 
 // Hints per level, revealed one at a time by the Gợi ý button: the idea, the shape, then the full answer.
@@ -82,7 +82,7 @@ window.HINTS = [
   ['Trong vòng lặp, mỗi lần chỉ làm 1 việc: gặp tường thì quẹo, an toàn thì đi, còn không thì chờ.', 'Dùng if (isWallAhead()) ... else if (isSafeAhead()) ... else ... bên trong while (!atExit()).',
    'while (!atExit()) {\n    if (isWallAhead()) turnRight();\n    else if (isSafeAhead()) moveForward();\n    else wait(1);\n}\n'],
   ['Từng đoạn một: nhảy qua vực, quẹo xuống, canh gai, chém slime, quẹo trái, chém bộ xương khi khiên hạ.', 'Gai: chờ 2 nhịp trước khi bước. Slime: while (!isEnemyAhead()) wait(1); attack();. Bộ xương: while (isShieldUp()) wait(1); attack();',
-   'int main() {\n    moveForward();\n    jump();\n    moveForward();\n    turnRight();\n    wait(2);\n    moveForward();\n    moveForward();\n    while (!isEnemyAhead()) wait(1);\n    attack();\n    for (int i = 0; i < 4; i++) moveForward();\n    turnRight();\n    moveForward();\n    while (isShieldUp()) wait(1);\n    attack();\n    for (int i = 0; i < 3; i++) moveForward();\n    return 0;\n}\n'],
+   'moveForward();\njump();\nmoveForward();\nturnRight();\nwait(2);\nmoveForward();\nmoveForward();\nwhile (!isEnemyAhead()) wait(1);\nattack();\nfor (int i = 0; i < 4; i++) moveForward();\nturnRight();\nmoveForward();\nwhile (isShieldUp()) wait(1);\nattack();\nfor (int i = 0; i < 3; i++) moveForward();\n'],
 ];
 
 // ---- Main part (after the tutorial): levels 9-16, harder. Spike digits '1'..'9' are offsets.
@@ -128,7 +128,7 @@ window.LEVELS.push(
     enemies: [{ type: 'slime', path: [[7, 5], [7, 6]] },
               { type: 'skel', x: 5, y: 7, period: 4, up: 2, off: 0 }, { type: 'skel', x: 3, y: 7, period: 3, up: 2, off: 0 }],
     desc: 'Gai nhịp 5 (lên 3, xuống 2), vực, slime, và hai bộ xương khác nhịp; con thứ hai đứng sau một cái gai.',
-    learn: ['Thoát hẳn khỏi hầm ngục'], code: 'int main() {\n    \n    return 0;\n}\n' },
+    learn: ['Thoát hẳn khỏi hầm ngục'], code: '' },
 );
 window.HINTS.push(
   ['Đường ngắn nhất đi xuống bên trái: xuống, sang trái, xuống, sang phải, xuống, sang trái.', 'Gai A lên ở nhịp 8: tới ô ngay trên gai thì wait(2); rồi mới bước.',
@@ -146,5 +146,5 @@ window.HINTS.push(
   ['Đi 2 ô là slime tới trước mặt: chém. Quẹo xuống, chờ 2 nhịp rồi đi một mạch qua 2 gai.', 'Tới trước bộ xương thì while (isShieldUp()) wait(1); attack(); rồi đi 1 ô và nhảy qua vực vào cửa.',
    'moveForward();\nmoveForward();\nattack();\nfor (int i = 0; i < 4; i++) moveForward();\nturnRight();\nmoveForward();\nwait(2);\nfor (int i = 0; i < 4; i++) moveForward();\nturnRight();\nmoveForward();\nwhile (isShieldUp()) wait(1);\nattack();\nmoveForward();\njump();\n'],
   ['Gai đầu: chờ 1 nhịp rồi đi một mạch. Quẹo xuống, nhảy qua vực, slime ở ngay trước mặt: chém.', 'Xương D: while (isShieldUp()) wait(1);. Xương E đứng sau gai C: đứng ở ô của D, chờ 2 nhịp, bước lên gai ở nhịp 23 rồi chém ngay.',
-   'int main() {\n    moveForward();\n    wait(1);\n    for (int i = 0; i < 5; i++) moveForward();\n    turnRight();\n    moveForward();\n    jump();\n    attack();\n    for (int i = 0; i < 3; i++) moveForward();\n    turnRight();\n    moveForward();\n    while (isShieldUp()) wait(1);\n    attack();\n    moveForward();\n    wait(2);\n    moveForward();\n    attack();\n    for (int i = 0; i < 3; i++) moveForward();\n    return 0;\n}\n'],
+   'moveForward();\nwait(1);\nfor (int i = 0; i < 5; i++) moveForward();\nturnRight();\nmoveForward();\njump();\nattack();\nfor (int i = 0; i < 3; i++) moveForward();\nturnRight();\nmoveForward();\nwhile (isShieldUp()) wait(1);\nattack();\nmoveForward();\nwait(2);\nmoveForward();\nattack();\nfor (int i = 0; i < 3; i++) moveForward();\n'],
 );
